@@ -1,5 +1,5 @@
 import {live, focusTab, home, state} from './browser.js'
-import {safeReason, analyze, colors, web, host, groupBy, cleanImport} from './core.js'
+import {safeReason, analyze, colors, web, canReopen, host, groupBy, cleanImport} from './core.js'
 import {createForRestore} from './new-tabs.js'
 
 async function dashboard(windowId) {
@@ -12,7 +12,9 @@ chrome.commands.onCommand.addListener(async (name,tab)=>{
 })
 
 const set = (key,value) => chrome.storage.local.set({[key]:value})
-const copy = ({url,title,group,groupId,windowId,index}) => ({url,title,group,groupId,windowId,index})
+const copy = ({url,title,group,groupId,windowId,index}) => ({
+  url:canReopen(url)?url:'',title,group,groupId,windowId,index
+})
 async function save(key,tabs,name,store) {
   const item = {id:crypto.randomUUID(),time:Date.now(),name,tabs:tabs.map(copy)}
   const items = [item,...store[key]]
@@ -32,7 +34,7 @@ async function restore(item,windowId,separate,undo) {
     const original=undo && openWindows.some(w=>w.id===list[0].windowId)
     let target = original?list[0].windowId:windowId
     for (const t of list) {
-      if (!web(t.url)) continue
+      if (!canReopen(t.url)) continue
       try {
         let tab
         if (separate && !created.length) {
@@ -60,7 +62,7 @@ async function restore(item,windowId,separate,undo) {
       } catch { groupErrors++ }
     }
   }
-  return {count,groupErrors}
+  return {count,groupErrors,failed:item.tabs.length-count}
 }
 async function run(m) {
   if (m.type === 'dashboard') return dashboard(m.windowId)
@@ -88,6 +90,7 @@ async function run(m) {
     if (m.checkGroup && t.groupId !== prev.groupId) return false
     if (m.type==='snapshot') return web(t.url)
     if (safeReason(t,store.settings)) return false
+    if (m.type==='stash') return canReopen(t.url)
     if (m.type==='sleep') return !t.discarded && t.autoDiscardable !== false
     if (m.type==='auto' || m.type==='group') return t.groupId === -1
     return true
@@ -124,7 +127,7 @@ async function run(m) {
       item.tabs=closed.map(copy)
       await set(key,closed.length?[item,...store[key]].slice(0,key==='history'?20:undefined):store[key])
     }
-    return {count:closed.length,id:item.id,key}
+    return {count:closed.length,id:item.id,key,unavailable:closed.filter(t=>!canReopen(t.url)).length}
   }
   if (m.type==='auto' || m.type==='group') {
     const lists = m.type==='auto' ? analyze(tabs,store.settings).groups : [...groupBy(tabs,t=>t.windowId).values()]

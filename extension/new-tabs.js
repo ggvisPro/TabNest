@@ -10,7 +10,7 @@ const restored = new Set()
 const creating = new Set()
 const wait = ms => new Promise(resolve => setTimeout(resolve,ms))
 const blank = url => !url || /^(about:blank|chrome:\/\/(newtab|new-tab-page|new-tab-page-third-party)\/?)([?#].*)?$/.test(url)
-const normal = t => !t.incognito && !t.pinned && !t.audible && !t.discarded && !(t.splitViewId>=0)
+const normal = t => !t.incognito && !t.pinned && !t.discarded && !(t.splitViewId>=0)
 const prefs = async () => ({...defaults,...(await chrome.storage.local.get('settings')).settings})
 
 // Chrome can route an external URL into a new-tab page that predates installation.

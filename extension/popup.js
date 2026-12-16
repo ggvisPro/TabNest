@@ -1,5 +1,5 @@
 import {live,focusTab,request} from './browser.js'
-import {matches,recent,host,groupBy,defaults,safeReason} from './core.js'
+import {matches,recent,host,groupBy,defaults,safeReason,canReopen} from './core.js'
 import {$,esc,logo,icon,btn,favicon,title,status} from './ui.js'
 
 const input=$('#query'),results=$('#results'),dialog=$('dialog')
@@ -56,7 +56,7 @@ function row(t){
     (panel||mode!=='window'?'<em>'+(here?'当前页':t.windowName)+'</em>':'')+icon('enter',14)+'</button>'
   if(panel)return page
   const control=t.why?'<span class="locked" title="'+esc(t.why)+' · 已保护" aria-label="'+esc(t.why)+' · 已保护">'+icon('shield',15)+'</span>':
-    btn('closeTab','关闭「'+(t.title||domain)+'」并保留网址','close','','single',i)
+    btn('closeTab','关闭「'+(t.title||domain)+'」'+(canReopen(t.url)?'并保留网址':'，无法从栖页恢复'),'close','','single',i)
   return '<div class="line">'+page+control+'</div>'
 }
 function draw(keep=false){
@@ -142,7 +142,8 @@ function closeRows(rows,name,checkGroup=false){
   return changeTabs(async()=>{
     const res=await request('close',{items,name:'快速关闭 · '+name.slice(0,60),checkGroup})
     const delta=items.length-res.count
-    message('已关闭 '+res.count+' 页'+(delta?'，跳过 '+delta+' 页':''),res.count?res.id:null)
+    message('已关闭 '+res.count+' 页'+(delta?'，跳过 '+delta+' 页':'')+
+      (res.unavailable?'，其中 '+res.unavailable+' 页无法恢复':''),res.count>(res.unavailable||0)?res.id:null)
   })
 }
 function askGroup(g){
@@ -171,7 +172,7 @@ if(!panel){
     if(b.dataset.act==='clear')$('#feedback').hidden=true
     else changeTabs(async()=>{
       const res=await request('restore',{key:'history',id:b.dataset.val,windowId:win,undo:true})
-      message('已重新打开 '+res.count+' 页')
+      message('已重新打开 '+res.count+' 页'+(res.failed?'，未恢复 '+res.failed+' 页':''))
     })
   }
   $('#toggle').onclick=()=>{

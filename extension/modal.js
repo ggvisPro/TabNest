@@ -1,5 +1,5 @@
 import {esc,icon,btn,$,title,favicon} from './ui.js'
-import {host} from './core.js'
+import {canReopen,host,web} from './core.js'
 
 export function show(heading,body,action='确认',setup){
   const modal=$('#modal')
@@ -25,7 +25,7 @@ export function guide(extra,idle,groups,days){
     menuItem('dedupe','copy','清理重复副本','保留受保护页或最近访问的一份',extra+' 页')+
     menuItem('stashIdle','stash','暂存久未访问的页面','将 '+days+' 天未访问的网址保存后关闭',idle+' 页')+
     menuItem('auto','group','按网站创建标签组','同一窗口内至少 3 页，保留已有分组',groups+' 组')+
-    '<p class="subnote">'+icon('shield',16)+'固定页、播放中、窗口正在显示及其他受保护页面都会跳过。</p>',
+    '<p class="subnote">'+icon('shield',16)+'跳过固定页、窗口当前页、分屏页、加载中的页面和自定义保护网站。</p>',
     '',(form,finish)=>form.querySelectorAll('.suggest').forEach(b=>b.onclick=()=>finish(b.dataset.option)))
 }
 export async function settingsForm(settings){
@@ -57,7 +57,7 @@ export async function settingsForm(settings){
 export const ops={
   snapshot:['保存快照','仅将普通网页的标题、网址和分组保存在本机，原标签页保持打开。','保存快照'],
   stash:['暂存标签页','先保存网址，再关闭选中的页面。未提交的表单、草稿和页面进度无法随网址保存。','暂存并关闭'],
-  close:['关闭标签页','网址会存入本机的关闭记录，可重新打开。请先保存表单和草稿。','确认关闭'],
+  close:['关闭标签页','可恢复的网址会存入本机关闭记录。请先保存表单和草稿。','确认关闭'],
   sleep:['休眠标签页','标签仍在原处，再次打开时会重新加载。未保存的内容可能丢失。','确认休眠'],
   move:['移动标签页','移动到其他窗口会将页面移出原来的标签组。','确认移动'],
   auto:['按网站创建标签组','每个窗口分别整理，勾选至少 3 个同网站的页面才会创建一组。','创建分组'],
@@ -70,8 +70,10 @@ export async function confirmAction(type,rows,opts){
     opts.windows.map((id,i)=>'<option value="'+id+'">窗口 '+(i+1)+'</option>').join('')+'</select></label>':''
   const list=rows.map((t,i)=>'<label class="review" title="'+esc(t.url)+'"><input type="checkbox" name="picked" value="'+i+'" checked>'+
     favicon(t)+title(t)+'<small class="cut">'+esc(host(t.url))+'</small><small>'+esc(t.windowName)+'</small></label>').join('')
+  const notice=type==='close'&&rows.some(t=>!canReopen(t.url))?'部分页面无法通过网址恢复。':
+    type==='stash'&&rows.some(t=>!web(t.url))?'本地文件路径和浏览器页面仅暂存在本机，不随备份导出。':''
   const result=await show(opts.dedupe?'清理重复副本':heading,
-    '<p>'+(opts.dedupe?'每个完整网址会保留至少一份。':'')+desc+'</p>'+name+target+
+    '<p>'+(opts.dedupe?'每个完整网址会保留至少一份。':'')+desc+notice+'</p>'+name+target+
     '<div class="reviewTop"><label><input type="checkbox" checked id="pickAll">全选</label>'+
       (opts.skipped?'已排除 '+opts.skipped+' 个不适用的页面':'请核对以下页面')+'</div><div class="reviewList">'+list+'</div>',action,form=>{
       const all=$('#pickAll'),items=[...form.querySelectorAll('[name=picked]')]

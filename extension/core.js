@@ -7,6 +7,22 @@ export function web(url) {
     return ['https:', 'http:'].includes(u.protocol) && !u.username && !u.password
   } catch { return false }
 }
+// A page may be managed even if it cannot be reopened by URL. Only use
+// local paths and known internal destinations captured from live tabs here.
+const chromePages = new Set([
+  'about','apps','bookmarks','chrome-urls','components','credits','devices',
+  'downloads','extensions','flags','help','history','management','newtab',
+  'new-tab-page','password-manager','policy','privacy-sandbox','settings',
+  'system','tab-search','version','web-app-internals'
+])
+export function canReopen(url) {
+  if (web(url) || url==='about:blank') return true
+  try {
+    const u = new URL(url)
+    if (u.protocol==='file:') return !u.host
+    return u.protocol==='chrome:' && !u.username && !u.password && !u.port && chromePages.has(u.hostname)
+  } catch { return false }
+}
 export function host(url) {
   try {
     const u = new URL(url)
@@ -20,10 +36,8 @@ export function protectedSite(url, settings) {
 export function safeReason(t, settings = defaults) {
   if (t.incognito) return '无痕窗口'
   if (t.pinned) return '已固定'
-  if (t.audible) return '正在播放'
   if (t.active) return '窗口正在显示'
   if (t.splitViewId >= 0) return '分屏中'
-  if (!web(t.url)) return '特殊页面'
   if (t.pendingUrl || t.status === 'loading') return '加载中'
   if (protectedSite(t.url, settings)) return '受保护的网站'
   return ''
@@ -43,8 +57,8 @@ export function recent(a, b) {
 export function analyze(tabs, settings, now = Date.now()) {
   const duplicates = [], extra = [], idle = [], groups = [], keep = new Set()
   const protect = t => !!safeReason(t, settings)
-  const rank = t => (protect(t) ? 10 : 0) + (t.pinned ? 3 : t.active ? 2 : t.audible ? 1 : 0)
-  for (const list of groupBy(tabs.filter(t=>web(t.url)), t=>t.url).values()) {
+  const rank = t => (protect(t) ? 10 : 0) + (t.pinned ? 3 : t.active ? 2 : 0)
+  for (const list of groupBy(tabs.filter(t=>canReopen(t.url)), t=>t.url).values()) {
     if (list.length < 2) continue
     list.sort((a,b) => rank(b) - rank(a) || recent(a,b))
     duplicates.push(...list)

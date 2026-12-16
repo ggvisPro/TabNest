@@ -1,4 +1,4 @@
-import {defaults,age,host,web,matches,analyze,groupBy,recent,safeReason} from './core.js'
+import {defaults,age,host,web,canReopen,matches,analyze,groupBy,recent,safeReason} from './core.js'
 import {live,state,focusTab,request} from './browser.js'
 import {$,esc,icon,btn,logo,title,favicon,status} from './ui.js'
 import {show,confirmAction,settingsForm,guide} from './modal.js'
@@ -110,7 +110,7 @@ function row(t){
   return '<div class="row" data-row="'+t.id+'"><label class="box">'+choice+'</label>'+
     '<button class="entry" data-act="go" data-val="'+t.id+'" title="'+esc((t.title||'')+'\n'+t.url+(why?'\n'+why:''))+'">'+
     favicon(t)+title(t)+status(t)+tag+meta+'</button>'+
-    (why?'<span class="pad"></span>':btn('closeOne','关闭并保留网址','close','','x',t.id))+'</div>'
+    (why?'<span class="pad"></span>':btn('closeOne',canReopen(t.url)?'关闭并保留网址':'关闭此页，无法从栖页恢复','close','','x',t.id))+'</div>'
 }
 function savedBlock(b){
   const isFolded=!fold.has(b.id)
@@ -120,7 +120,7 @@ function savedBlock(b){
     btn('rename','重命名','edit','','',b.id)+btn('delete','删除这条本地记录','delete','','',b.id)+
     btn('restore','恢复本组页面','history','恢复','minor',b.id)+'</div>'+
     (isFolded?'':b.tabs.map((t,i)=>'<button class="savedRow" data-act="open" data-val="'+b.id+':'+i+'" title="'+esc(t.url)+'">'+
-      favicon(t)+title(t)+'<span class="domain cut">'+esc(host(t.url))+'</span>'+icon('expand',15)+'</button>').join(''))+'</section>'
+      favicon(t)+title(t)+'<span class="domain cut">'+(canReopen(t.url)?esc(host(t.url)):'无法恢复')+'</span>'+icon('expand',15)+'</button>').join(''))+'</section>'
 }
 function updateChecks(){
   const n=selected.size
@@ -188,6 +188,7 @@ async function perform(type,source,flags={}){
   const rows=source.filter(t=>{
     if(type==='snapshot') return web(t.url)
     if(!available(t))return false
+    if(type==='stash')return canReopen(t.url)
     if(type==='sleep')return !t.discarded && t.autoDiscardable!==false
     if(type==='group')return t.groupId===-1
     return true
@@ -201,8 +202,9 @@ async function perform(type,source,flags={}){
   const result=await request(type,{...args,...flags,dedupe:!!flags.dedupe||view==='duplicates'&&['close','stash'].includes(type)})
   const msg={close:'已关闭',stash:'已暂存',sleep:'已休眠',move:'已移动',group:'已分组',auto:'已分组',snapshot:'已保存'}
   const other=args.items.length-result.count
-  notify(msg[type]+' '+result.count+' 页'+(other?'，跳过 '+other+' 页':''),
-    result.id&&result.count?result:null)
+  notify(msg[type]+' '+result.count+' 页'+(other?'，跳过 '+other+' 页':'')+
+    (result.unavailable?'，其中 '+result.unavailable+' 页无法恢复':''),
+    result.id&&result.count>(result.unavailable||0)?result:null)
   selected.clear()
 }
 async function reopen(key,id,separate=false,undo=false){
@@ -226,9 +228,14 @@ async function savedAction(act,id){
       await request('delete',{key:view,id})
   }
 }
-function exportShelf(){
+async function exportShelf(){
   if(!store.shelf.length)return notify('暂存架为空')
-  const data=JSON.stringify({format:'tabnest-1',items:store.shelf})
+  // File paths and internal browser links stay on this device.
+  const items=store.shelf.map(b=>({...b,tabs:b.tabs.filter(t=>web(t.url))})).filter(b=>b.tabs.length)
+  const local=store.shelf.reduce((sum,b)=>sum+b.tabs.filter(t=>!web(t.url)).length,0)
+  if(!items.length)return notify('仅有本地或浏览器页面，没有可导出的普通网址')
+  if(local&&!await show('导出普通网页','<p>'+local+' 个本地文件或浏览器页面仅保留在本机，不会写入备份。</p>','继续导出'))return
+  const data=JSON.stringify({format:'tabnest-1',items})
   const url=URL.createObjectURL(new Blob([data],{type:'application/json'}))
   const a=document.createElement('a')
   a.href=url;a.download='栖页备份-'+new Date().toLocaleDateString('sv-SE')+'.json';a.click()
@@ -273,7 +280,9 @@ async function action(act,val){
   if(act==='open'){
     const [id,index]=val.split(':')
     const t=store[view].find(b=>b.id===id)?.tabs[index]
-    if(web(t?.url))await chrome.tabs.create({url:t.url,windowId:win})
+    if(!canReopen(t?.url))return notify('此页面不能从网址恢复')
+    try {await chrome.tabs.create({url:t.url,windowId:win})}
+    catch {notify('Chrome 未能重新打开此页面，请检查地址和文件访问权限')}
     return
   }
   if(busy)return
@@ -307,7 +316,7 @@ async function action(act,val){
         break
       }
       case 'rename':case 'restore':case 'delete':await savedAction(act,val);break
-      case 'export':exportShelf();break
+      case 'export':await exportShelf();break
       case 'import':$('#file').click();break
     }
   }finally{busy=false;await refresh()}

@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "栖页 · TabNest",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "description": "复用已打开的网址，新标签靠右打开。跨窗口搜索、分组、暂存和恢复，数据保存在本机。",
   "minimum_chrome_version": "121",
   "incognito": "not_allowed",
