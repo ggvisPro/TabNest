@@ -1,14 +1,16 @@
 # 栖页 · TabNest
 
-[体验栖页](https://ggvispro.github.io/TabNest/)　·　[下载 v1.2.0](https://github.com/ggvisPro/TabNest/releases/download/v1.2.0/TabNest-1.2.0.zip)　·　[安装指南](https://ggvispro.github.io/TabNest/#install)　·　[反馈问题](https://github.com/ggvisPro/TabNest/issues)
+[功能演示](https://ggvispro.github.io/TabNest/)　·　[下载 v1.2.1](https://github.com/ggvisPro/TabNest/releases/download/v1.2.1/TabNest-1.2.1.zip)　·　[安装指南](https://ggvispro.github.io/TabNest/#install)　·　[反馈问题](https://github.com/ggvisPro/TabNest/issues)
 
 在几十个 Chrome 标签页中找到刚才那份文档，按几下键就能切回去。再次从外部打开相同链接时，栖页会尽量复用原来的标签，保留你正在看的位置。
 
 适用于桌面版 Chrome 121 及以上。中文界面，无需账号，无需构建。
 
+**[v1.2.1 更新说明](https://github.com/ggvisPro/TabNest/releases/tag/v1.2.1)**　现在可以批量整理正在播放声音的后台标签、Chrome 内部页和本地文件。常用 Chrome 页面和本地文件也支持撤销关闭。本次更新未增加权限。
+
 ## 安装试用
 
-1. 打开本仓库的 [Releases](https://github.com/ggvisPro/TabNest/releases)，下载附件 `TabNest-1.2.0.zip`，解压到可以长期保留的位置。
+1. 下载 [TabNest-1.2.1.zip](https://github.com/ggvisPro/TabNest/releases/download/v1.2.1/TabNest-1.2.1.zip)，解压到可以长期保留的位置。GitHub 自动生成的 Source code 压缩包缺少图标和插画，请使用发布附件。
 2. 在 Chrome 地址栏输入 `chrome://extensions/`，打开右上角的「开发者模式」。
 3. 点击「加载未打包的扩展程序」或「加载已解压的扩展程序」，选择直接包含 `manifest.json` 的 `TabNest` 文件夹。
 4. 在 Chrome 的扩展菜单固定栖页。点击小鸟图标或按下快捷键即可开始。
@@ -27,7 +29,7 @@
 
 ## 默认行为和例外
 
-- 默认复用相同完整网址的标签，并将前台复用的原页或新标签移到窗口末尾。后台打开时不会主动抢走焦点。两项设置可独立关闭。
+- 对于普通 HTTP 和 HTTPS 网页，默认复用完整网址相同的标签，并将前台复用的原页或新标签移到窗口末尾。后台打开时不会主动抢走焦点。两项设置可独立关闭。
 - 查询参数或锚点不同会保留两页。表单提交、重定向等情况会跳过自动复用。浏览器可能先打开短暂的新页并发出请求。
 - 需要同时打开同一网址的多份编辑页面时，先把域名加入「偏好设置」里的保护列表。批量关闭会跳过固定页、各窗口当前显示的页面、分屏页、加载中的页面和自定义保护网站。
 - 从 v1.2.1 起，播放状态、Chrome 内部页面和本地文件不再单独触发保护。可重新打开的网址或文件路径只保存在本机。关闭或休眠播放页会中断声音，部分特殊页面可能无法恢复。
@@ -37,14 +39,14 @@
 
 栖页在本机处理普通窗口的标签标题、网址、最近访问时间、站点图标、窗口和分组状态、导航事件。它使用这些信息完成搜索、复用、分组和恢复。扩展不读取网页正文，不上传标签记录，不统计个人使用情况。
 
-偏好、暂存和最近 20 批手动关闭记录存储在本机。导出的 JSON 可能含有完整网址和私人参数，请妥善保管。打开页面或恢复网址时，Chrome 仍会正常访问相应网站。
+偏好、暂存和最近 20 批手动关闭记录存储在本机。暂存架导出的 JSON 只包含普通网页，跳过本地文件和 Chrome 内部页。备份中可能含有完整网址和私人参数，请妥善保管。打开页面或恢复网址时，Chrome 仍会正常访问相应网站。
 
 ## 本地开发
 
 直接安装请使用上方发布附件。仓库的 `extension/` 保存扩展源码，`docs/` 是产品站点。图标和插画随 Release 单独提供。若要修改源码，先下载对应的发布附件，在仓库根目录运行以下命令。脚本会核对安装包的 SHA-256，仅提取所需的六个静态资源。接着在 Chrome 中加载 `extension/`。
 
 ```sh
-python3 tools/assets.py /path/to/TabNest-1.2.0.zip
+python3 tools/assets.py /path/to/TabNest-1.2.1.zip
 ```
 
 [完整使用说明与权限说明](extension/使用说明.md)

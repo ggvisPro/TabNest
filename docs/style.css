@@ -32,6 +32,7 @@ h1 span{color:var(--red)}
 .guide{font-size:14px;gap:7px;font-weight:550}
 .guide svg{width:15px}
 .fine{font-size:12px;color:#6b6659}
+.fine a{color:var(--red);text-decoration:underline;text-underline-offset:3px}
 [hidden]{display:none!important}
 .features{display:grid;grid-template-columns:repeat(3,1fr);row-gap:48px;padding-block:78px 88px}
 .features article{padding:0 12%;border-right:1px solid var(--line)}

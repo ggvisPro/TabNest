@@ -1,0 +1,57 @@
+name: Publish TabNest v1.2.1
+on:
+  push:
+    tags: ['v1.2.1']
+
+permissions: {}
+
+jobs:
+  release:
+    if: github.repository == 'ggvisPro/TabNest' && github.ref == 'refs/tags/v1.2.1'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build and compare with the tested archive
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 3 --max-time 60 \
+            https://github.com/ggvisPro/TabNest/releases/download/v1.2.0/TabNest-1.2.0.zip -o previous.zip
+          python3 - <<'PY'
+          import hashlib
+          import json
+          from pathlib import Path
+          from zipfile import ZipFile, ZIP_DEFLATED
+          src = Path('extension')
+          def verify(name, expected):
+              digest = hashlib.sha256(Path(name).read_bytes()).hexdigest()
+              if digest != expected:
+                  raise ValueError(f'{name} SHA-256 mismatch: {digest}')
+              print(name, digest)
+
+          verify('previous.zip', '6ee9c04ce0faa5fe06fdfe81e3de64a132630bf46fb15791aaa77dcbbe12a889')
+          assert json.loads((src / 'manifest.json').read_text())['version'] == '1.2.1'
+          # Reuse only the checked artwork. Preserve ZIP metadata for reproducibility.
+          with ZipFile('previous.zip') as old, ZipFile('TabNest-1.2.1.zip', 'w') as out:
+              for entry in old.infolist():
+                  name = entry.filename.removeprefix('TabNest/')
+                  data = old.read(entry)
+                  if not name.startswith('icons/'):
+                      current = (src / name).read_bytes()
+                      if current != data:
+                          entry.date_time = (2026, 12, 16, 17, 12, 30)
+                      data = current
+                  out.writestr(entry, data, compress_type=ZIP_DEFLATED, compresslevel=9)
+          verify('TabNest-1.2.1.zip', '551b24e6418e9029fabacbf05222b6520b5078de38aceec04fd1aba13beba87d')
+          PY
+      - name: Publish verified package
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create v1.2.1 TabNest-1.2.1.zip --repo ggvisPro/TabNest --verify-tag --latest \
+            --title '栖页 TabNest v1.2.1 · 标签保护与关闭恢复' --notes-file releases/v1.2.1.md
