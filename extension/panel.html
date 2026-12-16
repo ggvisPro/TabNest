@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <title>栖页 · 侧栏</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="stylesheet" href="base.css">
+  <link rel="stylesheet" href="popup.css">
+  <script type="module" src="popup.js"></script>
+</head>
+<body class="panel">
+  <header></header>
+  <label class="search"><span id="lens"></span><input id="query" type="search" placeholder="搜索标题、网址、标签组…" aria-label="查找打开的标签页" autocomplete="off" spellcheck="false"></label>
+  <div class="modes">
+    <button data-mode="recent" aria-pressed="true">最近访问</button>
+    <button data-mode="here" aria-pressed="false">本窗口</button>
+    <button data-mode="site" aria-pressed="false">按网站</button>
+  </div>
+  <div id="summary"></div>
+  <div id="results"></div>
+  <footer><kbd>/</kbd> 搜索 <span></span><kbd>↑</kbd><kbd>↓</kbd> 选择 <kbd>↵</kbd> 切换</footer>
+</body>
+</html>

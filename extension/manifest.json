@@ -1,0 +1,27 @@
+{
+  "manifest_version": 3,
+  "name": "栖页 · TabNest",
+  "version": "1.2.0",
+  "description": "复用已打开的网址，新标签靠右打开。跨窗口搜索、分组、暂存和恢复，数据保存在本机。",
+  "minimum_chrome_version": "121",
+  "incognito": "not_allowed",
+  "permissions": ["tabs", "storage", "tabGroups", "favicon", "sidePanel", "webNavigation"],
+  "side_panel": {"default_path": "panel.html"},
+  "icons": {"16":"icons/16.png","32":"icons/32.png","48":"icons/48.png","128":"icons/128.png"},
+  "action": {
+    "default_title": "栖页 · 快速切换",
+    "default_popup": "popup.html"
+  },
+  "background": {"service_worker": "worker.js", "type": "module"},
+  "options_ui": {"page": "index.html", "open_in_tab": true},
+  "commands": {
+    "_execute_action": {"suggested_key": {"default": "Alt+Shift+K", "mac": "Option+Shift+K"}},
+    "dashboard": {
+      "suggested_key": {"default": "Alt+Shift+J", "mac": "Option+Shift+J"},
+      "description": "打开栖页管理页"
+    }
+  },
+  "content_security_policy": {
+    "extension_pages": "default-src 'self'; script-src 'self'; object-src 'none'; img-src 'self' data:; connect-src 'none'; base-uri 'none'; frame-src 'none'; form-action 'none'"
+  }
+}

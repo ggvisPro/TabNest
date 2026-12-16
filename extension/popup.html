@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <title>栖页 · 快速切换</title>
+  <link rel="stylesheet" href="base.css">
+  <link rel="stylesheet" href="popup.css">
+  <script type="module" src="popup.js"></script>
+</head>
+<body class="quick">
+  <header></header>
+  <label class="search"><span id="lens"></span><input id="query" type="search" placeholder="搜索标题、网址、标签组…" aria-label="查找打开的标签页" autofocus autocomplete="off" spellcheck="false"></label>
+  <nav class="modes" aria-label="分类方式">
+    <button data-mode="site" aria-pressed="true">按网站</button>
+    <button data-mode="window" aria-pressed="false">按窗口</button>
+    <button data-mode="group" aria-pressed="false">标签组</button>
+    <button data-mode="recent" aria-pressed="false">最近访问</button>
+  </nav>
+  <div class="overview"><div id="summary" aria-live="polite"></div><button id="toggle" hidden></button></div>
+  <div id="results"></div>
+  <div id="feedback" role="status" hidden></div>
+  <footer><kbd>↑</kbd><kbd>↓</kbd> 选择 <kbd>↵</kbd> 切换 <span></span><kbd id="mod">⌘</kbd><kbd>↵</kbd> 管理全部</footer>
+  <dialog aria-labelledby="question">
+    <h2 id="question">关闭这组标签页？</h2>
+    <p id="scope"></p>
+    <p class="warning">可撤销并重新打开网址。未保存的表单内容可能丢失。</p>
+    <div class="confirmButtons"><button id="cancel" class="border" autofocus>取消</button><button id="confirm" class="primary"></button></div>
+  </dialog>
+</body>
+</html>

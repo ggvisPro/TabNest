@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>栖页 · TabNest</title>
+  <link rel="icon" href="icons/32.png">
+  <link rel="stylesheet" href="base.css">
+  <link rel="stylesheet" href="main.css">
+  <script type="module" src="main.js"></script>
+</head>
+<body>
+  <aside>
+    <div id="brand"></div>
+    <nav id="nav" aria-label="标签页分类"></nav>
+    <div class="plate"><img src="icons/robin.png" alt=""></div>
+    <div id="tools"></div>
+  </aside>
+  <main>
+    <header>
+      <div class="headline">
+        <div><h1 id="heading"></h1><div id="stats"></div></div>
+        <div id="actions" class="cluster"></div>
+      </div>
+      <div class="toolbar">
+        <label class="search"><span id="lens"></span><input id="search" type="search" aria-label="搜索标签页" autocomplete="off" spellcheck="false"><kbd>/</kbd></label>
+        <div id="switcher"></div>
+      </div>
+      <div id="selection"></div>
+    </header>
+    <div id="content"></div>
+  </main>
+  <dialog id="modal" aria-labelledby="subject"></dialog>
+  <div id="toast" role="status" hidden></div>
+  <input id="file" type="file" accept="application/json,.json" hidden>
+</body>
+</html>

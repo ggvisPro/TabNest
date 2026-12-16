@@ -1,0 +1,95 @@
+import {esc,icon,btn,$,title,favicon} from './ui.js'
+import {host} from './core.js'
+
+export function show(heading,body,action='确认',setup){
+  const modal=$('#modal')
+  modal.innerHTML='<form><div class="modalTitle"><h2 id="subject">'+esc(heading)+'</h2>'+btn('cancel','关闭对话框','close')+'</div>'+
+    '<div class="modalBody">'+body+'</div><div class="modalFoot"><span id="summary"></span>'+
+    (action?btn('cancel','取消','','取消','border')+'<button type="submit" class="primary">'+esc(action)+'</button>':'')+'</div></form>'
+  const form=modal.querySelector('form')
+  let result=null
+  return new Promise(resolve=>{
+    function finish(value){result=value;modal.close()}
+    form.onsubmit=e=>{e.preventDefault();finish(new FormData(form))}
+    modal.onclick=e=>{if(e.target.closest('[data-act="cancel"]')||e.target===modal)finish(null)}
+    modal.onclose=()=>{modal.innerHTML='';resolve(result)}
+    modal.showModal()
+    setup?.(form,finish)
+  })
+}
+export const nameField=(label,name)=>'<label class="field">'+label+'<input required pattern=".*\\S.*" name="name" maxlength="80" value="'+esc(name)+'"></label>'
+const menuItem=(type,key,title,desc,n)=>'<button type="button" class="suggest" data-option="'+type+'">'+icon(key,20)+
+  '<span><b>'+title+'</b><small>'+desc+'</small></span><strong>'+n+'</strong>'+icon('right',16)+'</button>'
+export function guide(extra,idle,groups,days){
+  return show('整理标签', '<p>选择一种整理方式，再核对要处理的标签页。</p>'+
+    menuItem('dedupe','copy','清理重复副本','保留受保护页或最近访问的一份',extra+' 页')+
+    menuItem('stashIdle','stash','暂存久未访问的页面','将 '+days+' 天未访问的网址保存后关闭',idle+' 页')+
+    menuItem('auto','group','按网站创建标签组','同一窗口内至少 3 页，保留已有分组',groups+' 组')+
+    '<p class="subnote">'+icon('shield',16)+'固定页、播放中、窗口正在显示及其他受保护页面都会跳过。</p>',
+    '',(form,finish)=>form.querySelectorAll('.suggest').forEach(b=>b.onclick=()=>finish(b.dataset.option)))
+}
+export async function settingsForm(settings){
+  const commands=await chrome.commands.getAll()
+  const key=k=>esc(commands.find(c=>c.name===k)?.shortcut||'未分配')
+  const values=await show('偏好设置',
+    '<label class="field inline">自动复用已有标签页<input type="checkbox" name="reuse" '+(settings.reuse?'checked':'')+'></label>'+
+    '<p>完整网址相同时，优先切回本窗口的原页。后台打开只去重，不打断阅读。</p>'+
+    '<label class="field inline">新标签和前台复用的原页移到最右边<input type="checkbox" name="rightmost" '+(settings.rightmost?'checked':'')+'></label>'+
+    '<p>从外部应用打开也生效。固定页、分屏和已有标签组保持原位。整组恢复和撤销不受影响。</p>'+
+    '<label class="field inline">久未访问的时间<select name="days">'+[1,3,7,14,30].map(n=>'<option '+(n===settings.days?'selected':'')+' value="'+n+'">'+n+' 天</option>').join('')+'</select></label>'+
+    '<label class="field inline">使用紧凑列表<input type="checkbox" name="compact" '+(settings.compact?'checked':'')+'></label>'+
+    '<label class="field">保护这些网站及其子域名<textarea rows="3" name="sites" placeholder="每行一个域名，如 docs.example.com">'+esc(settings.sites.join('\n'))+'</textarea></label>'+
+    '<p>这些网站允许同时打开多份，不自动移位或参与批量整理。保存快照仍会收录普通网页的网址。</p>'+
+    '<div class="keys"><span>快速切换 <kbd>'+key('_execute_action')+'</kbd></span><span>打开管理页 <kbd>'+key('dashboard')+'</kbd></span></div>'+
+    '<p>可在 chrome://extensions/shortcuts 修改。管理页支持 / 搜索、↑ ↓ 选择、回车跳转、Shift 连选和 Esc 取消。</p>',
+    '保存设置')
+  if(!values) return
+  const sites=values.get('sites').trim().split(/[\s，,]+/).filter(Boolean).map(s=>{
+    try {
+      const url=new URL(s.includes('://')?s:'https://'+s)
+      if(url.hostname) return url.hostname
+    }catch{}
+    throw Error('域名格式无效，设置未保存')
+  })
+  return {days:+values.get('days'),compact:values.has('compact'),sites:[...new Set(sites)],
+    reuse:values.has('reuse'),rightmost:values.has('rightmost')}
+}
+export const ops={
+  snapshot:['保存快照','仅将普通网页的标题、网址和分组保存在本机，原标签页保持打开。','保存快照'],
+  stash:['暂存标签页','先保存网址，再关闭选中的页面。未提交的表单、草稿和页面进度无法随网址保存。','暂存并关闭'],
+  close:['关闭标签页','网址会存入本机的关闭记录，可重新打开。请先保存表单和草稿。','确认关闭'],
+  sleep:['休眠标签页','标签仍在原处，再次打开时会重新加载。未保存的内容可能丢失。','确认休眠'],
+  move:['移动标签页','移动到其他窗口会将页面移出原来的标签组。','确认移动'],
+  auto:['按网站创建标签组','每个窗口分别整理，勾选至少 3 个同网站的页面才会创建一组。','创建分组'],
+  group:['新建标签组','在每个来源窗口分别创建同名的 Chrome 标签组，跳过已有分组。','创建分组']
+}
+export async function confirmAction(type,rows,opts){
+  const [heading,desc,action]=ops[type]
+  const name=['snapshot','stash','group'].includes(type)?nameField(type==='group'?'标签组名称':'保存名称',opts.name):''
+  const target=type==='move'?'<label class="field">目标窗口<select name="target"><option value="new">新建窗口</option>'+
+    opts.windows.map((id,i)=>'<option value="'+id+'">窗口 '+(i+1)+'</option>').join('')+'</select></label>':''
+  const list=rows.map((t,i)=>'<label class="review" title="'+esc(t.url)+'"><input type="checkbox" name="picked" value="'+i+'" checked>'+
+    favicon(t)+title(t)+'<small class="cut">'+esc(host(t.url))+'</small><small>'+esc(t.windowName)+'</small></label>').join('')
+  const result=await show(opts.dedupe?'清理重复副本':heading,
+    '<p>'+(opts.dedupe?'每个完整网址会保留至少一份。':'')+desc+'</p>'+name+target+
+    '<div class="reviewTop"><label><input type="checkbox" checked id="pickAll">全选</label>'+
+      (opts.skipped?'已排除 '+opts.skipped+' 个不适用的页面':'请核对以下页面')+'</div><div class="reviewList">'+list+'</div>',action,form=>{
+      const all=$('#pickAll'),items=[...form.querySelectorAll('[name=picked]')]
+      const update=()=>{
+        const n=items.filter(c=>c.checked).length
+        all.indeterminate=n>0 && n<items.length
+        all.checked=n===items.length
+        $('#summary').textContent='已选 '+n+' 页'
+        form.querySelector('[type=submit]').disabled=!n
+      }
+      all.onchange=()=>{items.forEach(c=>c.checked=all.checked);update()}
+      items.forEach(c=>c.onchange=update)
+      update()
+    })
+  if(!result)return
+  const to=result.get('target')
+  return {items:result.getAll('picked').map(idx=>{
+    const {id,url,windowId}=rows[+idx]
+    return {id,url,windowId}
+  }),name:result.get('name')?.trim() || opts.name,target:to==='new'?to:Number(to)}
+}
