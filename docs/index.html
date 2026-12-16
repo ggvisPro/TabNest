@@ -5,11 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#faf6ec">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath fill='%23ac492a' d='M2 39q15-1 24-22C35 0 55 6 56 20l7 4-8 3C51 46 39 55 23 51L6 58l7-12Z'/%3E%3Cpath fill='%23fcf4e0' d='M10 40q20-3 26-20 9 23-26 20Z'/%3E%3Ccircle cx='47' cy='18' r='3' fill='white'/%3E%3C/svg%3E">
-  <title>栖页 TabNest · 找回你的 Chrome 标签页</title>
-  <meta name="description" content="栖页是一款本地运行的 Chrome 标签页管理扩展。跨窗口搜索、复用相同链接、把用不到的页面整组暂存。在线体验，无需登录。">
-  <link rel="stylesheet" href="style.css">
+  <title>栖页 TabNest · Chrome 标签页智能去重与管理</title>
+  <meta name="description" content="栖页为 Chrome 提供标签页智能去重、自动复用、跨窗口搜索、按网站分组、整组暂存和闲页休眠。自动动画演示，数据留在本机。">
+  <link rel="stylesheet" href="style.css?v=film2">
   <script defer src="landscape.js"></script>
-  <script defer src="preview.js"></script>
+  <script defer src="preview.js?v=film2"></script>
+  <script defer src="showcase.js?v=film2"></script>
 </head>
 <body id="top">
   <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -24,12 +25,14 @@
     </symbol>
     <symbol id="out" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
     <symbol id="download" viewBox="0 0 24 24"><path d="M12 2v13M6 9l6 6 6-6M3 15v5h18v-5"/></symbol>
-    <symbol id="search" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></symbol>
-    <symbol id="resetIcon" viewBox="0 0 24 24"><path d="M3 4v6h6M4 9a8.5 8.5 0 1 1 1.5 8"/></symbol>
     <symbol id="chrome" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="4"/><path d="m3.3 7 5.2 9m.8 5.7 6.2-7.7M12 8h9.2"/></symbol>
-    <symbol id="cross" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
     <symbol id="down" viewBox="0 0 24 24"><path d="m5 9 7 7 7-7"/></symbol>
-    <symbol id="back" viewBox="0 0 24 24"><path d="M21 5v10H3m6-6-6 6 6 6"/></symbol>
+    <symbol id="prev" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></symbol>
+    <symbol id="next" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+    <symbol id="searchIcon" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></symbol>
+    <symbol id="pause" viewBox="0 0 24 24"><path stroke-width="3.5" d="M8 5v14m8-14v14"/></symbol>
+    <symbol id="play" viewBox="0 0 24 24"><path fill="currentColor" d="M6 4v16l13-8z"/></symbol>
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M3 12h18m-6-6 6 6-6 6"/></symbol>
   </svg>
   <header class="wrap">
     <a class="brand" href="#top"><svg><use href="#robin"/></svg>栖页 <em>TabNest</em></a>
@@ -39,46 +42,48 @@
     </nav>
   </header>
   <main>
-    <div class="hero">
+    <div class="hero" role="region" aria-roledescription="轮播" aria-label="栖页功能演示" id="showcase">
       <canvas id="land" aria-hidden="true"></canvas>
       <div class="wrap stage">
         <div class="intro">
-          <div class="eyebrow"><svg><use href="#chrome"/></svg> Chrome 标签页管理扩展 <i></i> v1.2.0</div>
-          <h1>开了一百页，<br>只找<span>那一页。</span></h1>
-          <p>输入几个字，跨窗口切回原来的标签页。<br>重复的链接自动复用，晚点看的整组收好。</p>
+          <div class="eyebrow"><svg><use href="#chrome"/></svg> Chrome 扩展 <i></i> <span id="topic">标签页智能去重</span></div>
+          <div id="story" aria-live="off">
+            <h1>开了三次，<br>只留<span>一页。</span></h1>
+            <p>跨窗口找出完全相同的网址。<br>核对后清掉多余副本，受保护的页面会保留。</p>
+          </div>
           <div class="buttons">
             <a class="primary" href="https://github.com/ggvisPro/TabNest/releases/download/v1.2.0/TabNest-1.2.0.zip"><svg><use href="#download"/></svg>下载栖页 <span>ZIP</span></a>
             <a class="guide" href="#install">如何安装 <svg><use href="#down"/></svg></a>
           </div>
-          <div class="fine">桌面版 Chrome 121+　·　无需账号　·　本地运行</div>
+          <div class="fine">v1.2.0　·　桌面版 Chrome 121+　·　本地运行</div>
         </div>
-        <section class="demo" aria-label="栖页交互演示，仅使用示例数据">
-          <div class="topline">
-            <div class="brand"><svg><use href="#robin"/></svg>栖页 <em>TabNest</em></div>
-            <span class="live">互动演示</span><button id="reset"><svg><use href="#resetIcon"/></svg>重置</button>
+        <section class="demo" aria-label="栖页功能动画">
+          <div id="film" aria-hidden="true"></div>
+          <div class="caption"><span>功能演示</span><b id="line">找出三个相同的标签页</b></div>
+          <div class="transport" role="group" aria-label="切换功能演示" hidden>
+            <span id="number">01 / 06</span>
+            <div id="steps"></div>
+            <button id="previous" aria-label="上一个功能" title="上一个功能"><svg><use href="#prev"/></svg></button>
+            <button id="autoplay" aria-label="暂停播放" title="暂停播放"><svg><use href="#pause"/></svg></button>
+            <button id="nextSlide" aria-label="下一个功能" title="下一个功能"><svg><use href="#next"/></svg></button>
           </div>
-          <label class="search"><svg><use href="#search"/></svg><input id="input" type="search" autocomplete="off" spellcheck="false" placeholder="试着搜「旅行」或「相册」" aria-label="搜索示例标签页"><kbd>/</kbd></label>
-          <div class="modes" aria-label="分类方式">
-            <button data-mode="site" aria-pressed="true">按网站</button>
-            <button data-mode="window">按窗口</button>
-            <button data-mode="group">标签组</button>
-            <button data-mode="recent">最近访问</button>
-          </div>
-          <div id="scope"><span id="count"></span><button id="fold">全部折叠</button></div>
-          <div id="items"></div>
-          <div class="strip" id="hint"><kbd>↑</kbd><kbd>↓</kbd> 选择 <kbd>↵</kbd> 切换 <span>仅操作示例标签</span></div>
-          <div class="strip" hidden id="action" role="status"><span></span><button></button><button aria-label="取消"><svg><use href="#cross"/></svg></button></div>
-          <noscript>启用 JavaScript 后可在这里体验示例标签的搜索与分组。</noscript>
+          <noscript>请启用 JavaScript 观看功能动画。</noscript>
         </section>
       </div>
     </div>
     <section class="wrap features" id="features" aria-label="主要功能">
-      <article><svg viewBox="0 0 52 44"><path d="M5 11h34v24H5zM5 17h34M11 5h34v22"/><circle cx="31" cy="28" r="8"/><path d="m37 34 8 7M10 14h1m3 0h1"/></svg>
-      <h2>一搜，跨过所有窗口</h2><p>标题、网址、分组名都能搜。用方向键和回车切换，或把列表放在浏览器侧栏。</p><kbd>⌥</kbd> <kbd>⇧</kbd> <kbd>K</kbd> <small>快速搜索</small></article>
+      <article><svg viewBox="0 0 52 44"><rect x="15" y="12" width="30" height="26" rx="4"/><path d="M36 6H11q-4 0-4 4v20m15-6 6 6 10-11"/></svg>
+      <h2>标签页智能去重</h2><p>按完整网址找出跨窗口的副本，先看保留哪一页，再确认清理。不同参数和锚点会分开保留。</p></article>
       <article><svg viewBox="0 0 52 44"><path d="M8 15q2-9 12-9h18l-5-5m5 5-5 5M44 29q-2 9-12 9H14l5 5m-5-5 5-5M4 19h17v11H4zM31 14h17v11H31zM22 24l8-5"/></svg>
-      <h2>同一个链接，回到原页</h2><p>再点一次相同网址，切回已经打开的那一页。前台复用的标签可以自动移到最右边。</p><small>完整网址匹配，可单独关闭</small></article>
+      <h2>自动复用原页</h2><p>从外部应用再次打开相同链接，跳回原标签并移到窗口末尾。后台打开不打断当前阅读。</p></article>
+      <article><svg viewBox="0 0 52 44"><path d="M5 11h34v24H5zM5 17h34M11 5h34v22"/><circle cx="31" cy="28" r="8"/><path d="m37 34 8 7M10 14h1m3 0h1"/></svg>
+      <h2>跨窗口搜索</h2><p>搜标题、网址或标签组，回车切换。常用的列表还能放进侧栏，边浏览边找。</p></article>
+      <article><svg viewBox="0 0 52 44"><path d="M5 8q0-3 3-3h12l5 6h19q3 0 3 3v21q0 3-3 3H8q-3 0-3-3zM5 17h42M15 27h1m9 0h1m9 0h1"/></svg>
+      <h2>按网站分组</h2><p>同一窗口中，同网站有至少三个可整理的页面，就能建成 Chrome 标签组。已有分组保持原样。</p></article>
       <article><svg viewBox="0 0 52 44"><path d="M5 19h42v8H5zM9 27v13h34V27M22 32h8M13 14h26M17 9h18M21 4h10"/></svg>
-      <h2>先收起来，下次接着看</h2><p>选中一组标签，暂存网址并关闭页面。需要时逐个打开，也可以按原窗口整组恢复。</p><kbd>⌥</kbd> <kbd>⇧</kbd> <kbd>J</kbd> <small>管理全部</small></article>
+      <h2>整组暂存与恢复</h2><p>先把网址保存在本机，再关掉选中的页面。需要时逐个打开，也能按原窗口整组恢复。</p></article>
+      <article><svg viewBox="0 0 52 44"><path d="M39 29A21 21 0 0 1 17 3a19 19 0 1 0 22 26ZM29 10h8l-8 9h8m3-16h6l-6 7h6"/></svg>
+      <h2>闲置标签休眠</h2><p>按未访问天数筛选，手动休眠闲置页面来释放内存。标签仍在原位，切回来时重新加载。</p></article>
     </section>
     <section class="install" id="install">
       <div class="wrap installGrid">
@@ -95,7 +100,7 @@
     <section id="faq" class="wrap faq">
       <h2>常见问题</h2>
       <div>
-        <details><summary>我的浏览记录会被上传吗？</summary><p>栖页在本机处理标题、网址、分组和导航事件，不向开发者上传标签记录。备份文件含有完整网址，请妥善保管。上面的演示只使用虚构数据。</p></details>
+        <details><summary>我的浏览记录会被上传吗？</summary><p>栖页在本机处理标题、网址、分组和导航事件，不向开发者上传标签记录。备份文件含有完整网址，请妥善保管。首页动画只使用虚构标签。</p></details>
         <details><summary>怎样同时打开两份相同的页面？</summary><p>在「偏好设置」关闭自动复用，或把指定网站加入保护列表。查询参数或锚点不同的页面会分开保留。自动复用前，新标签可能短暂出现。</p></details>
         <details><summary>关掉的页面能找回来吗？</summary><p>手动关闭后可以立即撤销，也可以从栖页的「关闭记录」中找回最近 20 批网址。重开网址无法恢复未提交的草稿，重要内容请先保存。</p></details>
         <details><summary>Windows 和 Linux 的快捷键是什么？</summary><p>按 Alt + Shift + K 快速搜索，按 Alt + Shift + J 进入管理页。可在 chrome://extensions/shortcuts 修改。</p></details>
