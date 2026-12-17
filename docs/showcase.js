@@ -1,105 +1,100 @@
-// The scenes only use preset examples, never the visitor's tabs.
+// The homepage loops four highlights. Each feature has its own on-demand scene.
 ;(()=>{
   const $=selector=>document.querySelector(selector)
-  const demo=$('.demo'),film=$('#film'),bar=$('.transport'),player=$('#autoplay')
+  const demo=$('.demo'),bar=$('#showcase .transport'),viewer=$('#viewer')
   const reduced=matchMedia('(prefers-reduced-motion: reduce)')
-  const period=6800
+  const period=Number($('#seek').max)
   const icon=id=>'<svg aria-hidden="true"><use href="#'+id+'"/></svg>'
   const slides=[
-    {key:'smart-naming',name:'智能命名',headline:'域名太长？<br>只看<span>站名。</span>',
-      copy:'常用网站直接显示短名称。<br>遇到陌生网站，栖页会从多个标题里找站名。'},
-    {key:'brand-colors',name:'固定品牌色',headline:'看一眼颜色，<br>认出<span>网站。</span>',
-      copy:'YouTube 用红色，Google 文档用蓝色。<br>换个窗口再建组，还是熟悉的颜色。'},
-    {key:'auto-group',name:'自动归组',headline:'同一个站，<br>自动<span>归组。</span>',
-      copy:'在同一窗口打开同站第 2 页，自动建组。<br>再开新页，就排到组内最右边。'},
-    {key:'one-click',name:'一键建组',headline:'散开的标签，<br><span>一键</span>建组。',
-      copy:'在快速搜索里按网站整理已打开的页面。<br>先搜再建组，就只整理匹配的标签。'},
-    {key:'duplicates',name:'标签页智能去重',headline:'开了三次，<br>只留<span>一页。</span>',
-      copy:'跨窗口找出完全相同的网址。<br>核对后清掉多余副本，受保护的页面会保留。'},
-    {key:'reuse',name:'自动复用原页',headline:'再点链接，<br>回到<span>原页。</span>',
-      copy:'从别处点开同一个链接，直接切回原标签。<br>阅读位置还在，已有标签组也留在原处。'},
-    {key:'search',name:'跨窗口搜索',headline:'开了一百页，<br>只找<span>那一页。</span>',
+    {key:'reuse',name:'智能去重',headline:'再点一次，<br>回到<span>原页。</span>',
+      copy:'再次打开同一个链接，自动复用已有标签。<br>刚读到哪儿，就从哪儿接着看。'},
+    {key:'smart-group',name:'智能归组',headline:'同一个站，<br>自动<span>归组。</span>',
+      copy:'打开同站第 2 页，自动建成标签组。<br>常用网站配上短名称和固定品牌色。'},
+    {key:'search',name:'极速搜索',headline:'开了一百页，<br>只找<span>那一页。</span>',
       copy:'输入几个字，跨窗口搜索标题、网址和分组。<br>方向键选中，回车就能跳回去。'},
-    {key:'organize',name:'折叠标签组',headline:'点一下组名，<br>收起<span>整组。</span>',
-      copy:'在管理页建好组，点组名就能收起。<br>从栖页切到组内页面，分组自动展开。'},
-    {key:'archive',name:'整组暂存与恢复',headline:'先收起来，<br>下次<span>接着看。</span>',
-      copy:'把这一组网址暂存在本机，给标签栏腾个空。<br>再用到时，整组重新打开。'},
-    {key:'sleep',name:'闲置标签休眠',headline:'标签留着，<br>内存<span>腾出来。</span>',
-      copy:'选中久未访问的页面，让它们休眠。<br>需要时点回原来的标签，页面会重新加载。'}
+    {key:'archive',name:'一键收纳',headline:'先收起来，<br>下次<span>接着看。</span>',
+      copy:'把这一组网址暂存在本机，给标签栏腾个空。<br>再用到时，整组重新打开。'}
   ]
-  let index=0,elapsed=0,last=0,frame=0,playing=!reduced.matches,inView=true
-  let lastDraw=-100,painted=''
+  const hero={film:$('#film'),line:$('#line'),button:$('#autoplay'),playing:!reduced.matches}
+  const detail={film:$('#detailFilm'),line:$('#detailLine'),button:$('#detailPlay')}
+  let index=0,last=0,frame=0,inView=true
   const timeLabel=n=>String(n).padStart(2,'0')
   const markers=slides.map((s,i)=>{
     const button=document.createElement('button')
     button.title=s.name
     button.setAttribute('aria-label','播放'+s.name)
-    button.innerHTML='<span></span>'
+    button.innerHTML=s.name.slice(2)+'<span></span>'
     button.onclick=()=>select(i)
     $('#steps').append(button)
-    const link=document.createElement('a')
-    link.href='?demo='+s.key+'#showcase'
-    link.className='watch'
-    link.innerHTML='观看演示 '+icon('arrow')
-    link.setAttribute('aria-label','观看'+s.name+'演示')
-    link.onclick=e=>{
-      if(e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return
-      e.preventDefault()
-      select(i);setPlay(true)
-      demo.scrollIntoView({block:'center',behavior:reduced.matches?'instant':'smooth'})
-    }
-    document.querySelector('[data-demo="'+s.key+'"]').append(link)
     return button
   })
-  function draw(){
-    const [svg,label]=renderFilm(slides[index].key,elapsed/1000)
-    if(svg!==painted){film.innerHTML=svg;painted=svg}
-    if($('#line').textContent!==label)$('#line').textContent=label
-    markers[index].style.setProperty('--fill',Math.min(1,elapsed/period))
-    lastDraw=elapsed
+  function draw(scene){
+    const [svg,label]=renderFilm(scene.key,scene.elapsed/1000)
+    if(svg!==scene.painted){scene.film.innerHTML=svg;scene.painted=svg}
+    if(scene.line.textContent!==label)scene.line.textContent=label
+    if(scene===hero)markers[index].style.setProperty('--fill',scene.elapsed/period)
+    else{
+      $('#seek').value=scene.elapsed
+      $('#seek').setAttribute('aria-valuetext',(scene.elapsed/1000).toFixed(1)+' 秒')
+    }
+    scene.lastDraw=scene.elapsed
   }
   function change(n){
     index=(n+slides.length)%slides.length
-    elapsed=0
     const s=slides[index]
+    hero.key=s.key
+    hero.elapsed=0
     $('#topic').textContent=s.name
     $('#story h1').innerHTML=s.headline
     $('#story p').innerHTML=s.copy
     $('#number').textContent=timeLabel(index+1)+' / '+timeLabel(slides.length)
     markers.forEach((m,i)=>m.setAttribute('aria-current',String(i===index)))
-    draw()
+    draw(hero)
     if(!reduced.matches){
-      for(const el of [$('#story'),film,$('#topic')]){
+      for(const el of [$('#story'),hero.film,$('#topic')]){
         el.animate([{opacity:.2,transform:'translateY(10px)'},{opacity:1,transform:'translateY(0)'}],{duration:330,easing:'ease-out'})
       }
     }
   }
+  // Only one clock runs, so the carousel keeps its place behind the dialog.
+  const active=()=>viewer.open?detail:hero
   function tick(now){
-    elapsed+=Math.max(0,Math.min(now-last,150))
+    const scene=active()
+    if(!scene.playing)return
+    scene.elapsed+=Math.max(0,Math.min(now-last,150))
     last=now
-    if(elapsed>=period)change(index+1)
-    else if(elapsed-lastDraw>=30)draw()
+    if(scene.elapsed>=period){
+      if(scene===detail){
+        scene.elapsed=period
+        draw(scene)
+        setPlay(scene,false)
+        return
+      }
+      change(index+1)
+    }else if(scene.elapsed-scene.lastDraw>=30)draw(scene)
     frame=requestAnimationFrame(tick)
   }
   function schedule(){
     cancelAnimationFrame(frame)
-    if(!playing||document.hidden||!inView)return
+    if(!active().playing||document.hidden||(!viewer.open&&!inView))return
     last=performance.now()
     frame=requestAnimationFrame(tick)
   }
-  function setPlay(value){
-    playing=value
-    player.title=playing?'暂停播放':'继续播放'
-    player.setAttribute('aria-label',player.title)
-    player.innerHTML=icon(playing?'pause':'play')
-    $('#story').setAttribute('aria-live',playing?'off':'polite')
+  function setPlay(scene,value){
+    scene.playing=value
+    const ended=scene.elapsed>=period
+    const button=scene.button
+    button.title=value?'暂停播放':ended?'重新播放':'继续播放'
+    button.setAttribute('aria-label',button.title)
+    button.innerHTML=icon(value?'pause':ended?'replay':'play')
+    if(scene===hero)$('#story').setAttribute('aria-live',value?'off':'polite')
     schedule()
   }
   function select(n){
     change(n)
     schedule()
   }
-  player.onclick=()=>setPlay(!playing)
+  hero.button.onclick=()=>setPlay(hero,!hero.playing)
   $('#previous').onclick=()=>select(index-1)
   $('#nextSlide').onclick=()=>select(index+1)
   bar.onkeydown=e=>{
@@ -119,11 +114,64 @@
     if(Math.abs(dx)>55&&Math.abs(dx)>Math.abs(dy)*1.6)select(index+(dx<0?1:-1))
     start=null
   },{passive:true})
+
+  function openDemo(article,play){
+    detail.key=article.dataset.demo
+    detail.elapsed=0
+    $('#viewerTitle').textContent=article.querySelector('h2').textContent
+    $('#viewerDescription').textContent=article.querySelector('p').textContent
+    draw(detail)
+    viewer.showModal()
+    setPlay(detail,play)
+  }
+  function restart(){
+    detail.elapsed=0
+    draw(detail)
+    setPlay(detail,true)
+  }
+  $('#restart').onclick=restart
+  detail.button.onclick=()=>detail.elapsed===period?restart():setPlay(detail,!detail.playing)
+  $('#seek').oninput=e=>{
+    detail.elapsed=Number(e.target.value)
+    draw(detail)
+    setPlay(detail,false)
+  }
+  $('#dismiss').onclick=()=>viewer.close()
+  viewer.onclick=e=>{if(e.target===viewer)viewer.close()}
+  viewer.onclose=()=>{
+    const url=new URL(location.href)
+    if(url.searchParams.get('demo')===detail.key){
+      url.searchParams.delete('demo')
+      if(location.protocol!=='file:')history.replaceState(history.state,'',url)
+    }
+    schedule()
+  }
   document.addEventListener('visibilitychange',schedule)
-  reduced.addEventListener('change',()=>{if(reduced.matches)setPlay(false)})
-  new IntersectionObserver(([entry])=>{inView=entry.isIntersecting;schedule()},{threshold:0}).observe(demo)
+  reduced.addEventListener('change',()=>{
+    if(reduced.matches){
+      setPlay(hero,false)
+      if(viewer.open)setPlay(detail,false)
+    }
+  })
+  new IntersectionObserver(([entry])=>{inView=entry.isIntersecting;schedule()}).observe(demo)
   bar.hidden=false
+  change(0)
+  setPlay(hero,hero.playing)
+
   const initial=new URLSearchParams(location.search).get('demo')
-  change(Math.max(0,slides.findIndex(s=>s.key===initial)))
-  setPlay(playing)
+  for(const article of document.querySelectorAll('#features [data-demo]')){
+    const link=document.createElement('a')
+    link.href='?demo='+article.dataset.demo
+    link.className='watch'
+    link.innerHTML='观看演示 '+icon('arrow')
+    link.setAttribute('aria-label','观看'+article.querySelector('h2').textContent+'演示')
+    link.setAttribute('aria-haspopup','dialog')
+    link.onclick=e=>{
+      if(e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return
+      e.preventDefault()
+      openDemo(article,true)
+    }
+    article.append(link)
+    if(article.dataset.demo===initial)openDemo(article,!reduced.matches)
+  }
 })()

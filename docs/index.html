@@ -5,12 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#faf6ec">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath fill='%23ac492a' d='M2 39q15-1 24-22C35 0 55 6 56 20l7 4-8 3C51 46 39 55 23 51L6 58l7-12Z'/%3E%3Cpath fill='%23fcf4e0' d='M10 40q20-3 26-20 9 23-26 20Z'/%3E%3Ccircle cx='47' cy='18' r='3' fill='white'/%3E%3C/svg%3E">
-  <title>栖页 TabNest · Chrome 标签组智能命名、自动归组与去重</title>
-  <meta name="description" content="栖页 v1.5.0 自动为 Chrome 标签组取短名称、配品牌色。按网站查看图标和标签数量，快速找到需要的页面。观看智能命名、固定品牌色、自动归组与智能去重等十段动画，下载桌面版 Chrome 扩展。">
-  <link rel="stylesheet" href="style.css?v=1.5.0">
+  <title>栖页 TabNest · Chrome 标签页智能去重、归组、搜索与收纳</title>
+  <meta name="description" content="栖页 v1.5.0 让重复链接回到原标签，自动为同站页面建组，跨窗口搜索，一键暂存和恢复。首屏四段动画带你快速了解栖页，还可按需观看十段功能演示。">
+  <link rel="stylesheet" href="style.css?v=1.5.0-2">
   <script defer src="landscape.js"></script>
-  <script defer src="preview.js?v=1.5.0"></script>
-  <script defer src="showcase.js?v=1.5.0"></script>
+  <script defer src="preview.js?v=1.5.0-2"></script>
+  <script defer src="showcase.js?v=1.5.0-2"></script>
 </head>
 <body id="top">
   <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -32,6 +32,8 @@
     <symbol id="searchIcon" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></symbol>
     <symbol id="pause" viewBox="0 0 24 24"><path stroke-width="3.5" d="M8 5v14m8-14v14"/></symbol>
     <symbol id="play" viewBox="0 0 24 24"><path fill="currentColor" d="M6 4v16l13-8z"/></symbol>
+    <symbol id="replay" viewBox="0 0 24 24"><path d="M4 10a8 8 0 1 1 1.5 7M4 4v6h6"/></symbol>
+    <symbol id="close" viewBox="0 0 24 24"><path d="M5 5l14 14M5 19 19 5"/></symbol>
     <symbol id="arrow" viewBox="0 0 24 24"><path d="M3 12h18m-6-6 6 6-6 6"/></symbol>
   </svg>
   <header class="wrap">
@@ -46,10 +48,10 @@
       <canvas id="land" aria-hidden="true"></canvas>
       <div class="wrap stage">
         <div class="intro">
-          <div class="eyebrow"><svg><use href="#chrome"/></svg> Chrome 扩展 <i></i> <span id="topic">智能命名</span></div>
+          <div class="eyebrow"><svg><use href="#chrome"/></svg> Chrome 扩展 <i></i> <span id="topic">智能去重</span></div>
           <div id="story" aria-live="off">
-            <h1>域名太长？<br>只看<span>站名。</span></h1>
-            <p>常用网站直接显示短名称。<br>遇到陌生网站，栖页会从多个标题里找站名。</p>
+            <h1>再点一次，<br>回到<span>原页。</span></h1>
+            <p>再次打开同一个链接，自动复用已有标签。<br>刚读到哪儿，就从哪儿接着看。</p>
           </div>
           <div class="buttons">
             <a class="primary" href="https://github.com/ggvisPro/TabNest/releases/download/v1.5.0/TabNest-1.5.0.zip"><svg><use href="#download"/></svg>下载栖页 <span>ZIP</span></a>
@@ -58,10 +60,10 @@
           <div class="fine"><a href="https://github.com/ggvisPro/TabNest/releases/tag/v1.5.0">v1.5.0 更新说明</a>　·　桌面版 Chrome 121+　·　本地运行</div>
         </div>
         <section class="demo" aria-label="栖页功能动画">
-          <div id="film" aria-hidden="true"></div>
-          <div class="caption"><span>功能演示</span><b id="line">两篇手记，组名是一长串域名</b></div>
+          <div id="film" class="screen" aria-hidden="true"></div>
+          <div class="caption"><span>功能演示</span><b id="line">再次打开相同链接</b></div>
           <div class="transport" role="group" aria-label="切换功能演示" hidden>
-            <span id="number">01 / 10</span>
+            <span id="number">01 / 04</span>
             <div id="steps"></div>
             <button id="previous" aria-label="上一个功能" title="上一个功能"><svg><use href="#prev"/></svg></button>
             <button id="autoplay" aria-label="暂停播放" title="暂停播放"><svg><use href="#pause"/></svg></button>
@@ -71,7 +73,7 @@
         </section>
       </div>
     </div>
-    <section class="wrap features" id="features" aria-label="主要功能">
+    <section class="wrap features" id="features" aria-label="十段功能演示">
       <article data-demo="smart-naming"><svg viewBox="0 0 52 44"><path d="M33 8H8a4 4 0 0 0-4 4v22a4 4 0 0 0 4 4h34a4 4 0 0 0 4-4V21M13 21v-4h14v4m-7-4v14m-4 0h8M41 2q0 10 9 10-9 0-9 9 0-9-9-9 9 0 9-10Z"/></svg>
       <h2>智能命名</h2><p>标签组自动用简短的站名。打开快速搜索，还能看到网站图标和标签数量，输入完整域名也能搜到。</p></article>
       <article data-demo="brand-colors"><svg viewBox="0 0 52 44"><rect x="3" y="5" width="46" height="34" rx="5"/><path d="M3 14h46M9 10h1m4 0h1"/><g stroke="none"><rect x="9" y="21" width="10" height="11" rx="3" fill="#bf4539"/><rect x="21" y="21" width="10" height="11" rx="3" fill="#3464ae"/><rect x="33" y="21" width="10" height="11" rx="3" fill="#33815b"/></g></svg>
@@ -93,6 +95,21 @@
       <article data-demo="sleep"><svg viewBox="0 0 52 44"><path d="M39 29A21 21 0 0 1 17 3a19 19 0 1 0 22 26ZM29 10h8l-8 9h8m3-16h6l-6 7h6"/></svg>
       <h2>闲置标签休眠</h2><p>按未访问天数筛选，手动休眠闲置页面来释放内存。标签仍在原位，切回来时重新加载。</p></article>
     </section>
+    <dialog id="viewer" aria-labelledby="viewerTitle" aria-describedby="viewerDescription">
+      <div class="viewerBody">
+        <div class="viewerHead">
+          <div><h2 id="viewerTitle"></h2><p id="viewerDescription"></p></div>
+          <button id="dismiss" autofocus aria-label="关闭演示" title="关闭演示"><svg><use href="#close"/></svg></button>
+        </div>
+        <div class="screen" id="detailFilm" aria-hidden="true"></div>
+        <div class="caption"><span>功能演示</span><b id="detailLine"></b></div>
+        <div class="transport">
+          <button id="detailPlay" aria-label="暂停播放"><svg><use href="#pause"/></svg></button>
+          <input type="range" id="seek" min="0" max="6800" step="10" value="0" aria-label="演示进度">
+          <button id="restart" title="从头播放" aria-label="从头播放"><svg><use href="#replay"/></svg></button>
+        </div>
+      </div>
+    </dialog>
     <section class="install" id="install">
       <div class="wrap installGrid">
         <div><div class="eyebrow">安装指南　/　v1.5.0</div><h2>三步，安个家。</h2>

@@ -103,8 +103,8 @@ footer .brand{margin-right:auto}footer a{gap:7px}
 #story h1{white-space:nowrap;font-size:clamp(44px,5.45vw,80px)}
 #topic{color:var(--red)}
 .demo{min-width:0;background:#fffdf6;box-shadow:0 18px 56px #37231121,0 4px 9px #33261410;border-radius:16px;border:1px solid #cbbfae;overflow:hidden;touch-action:pan-y pinch-zoom}
-#film{width:100%;aspect-ratio:540/414;background:#f4efe3;pointer-events:none;overflow:hidden}
-#film svg{display:block;width:100%;height:100%;fill:#322e25;stroke:none}
+.screen{width:100%;aspect-ratio:540/414;background:#f4efe3;pointer-events:none;overflow:hidden}
+.screen svg{display:block;width:100%;height:100%;fill:#322e25;stroke:none}
 .caption{display:flex;align-items:center;gap:12px;padding:14px 20px 7px;font-size:14px;border-top:1px solid var(--line)}
 .caption b{font-weight:530;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .caption span{background:#e7ede0;color:#49604c;font-size:11px;padding:3px 7px;border-radius:4px;white-space:nowrap;flex:none}
@@ -115,14 +115,31 @@ footer .brand{margin-right:auto}footer a{gap:7px}
 .transport svg{width:17px;height:17px}
 #number{font:13px Georgia,serif;color:#665b47;margin:0 9px 0 3px;font-variant-numeric:tabular-nums}
 #steps{flex:1;gap:5px;margin-right:7px}
-#steps button{flex:1;border-radius:0;width:auto;display:flex;align-items:center}
-#steps span{width:100%;height:4px;border-radius:3px;background:#e3ded3;overflow:hidden}
+#steps button{flex:1;width:auto;display:flex;flex-direction:column;justify-content:center;gap:5px;font-size:12px;line-height:1.2;white-space:nowrap}
+#steps span{width:100%;height:3px;border-radius:3px;background:#e3ded3;overflow:hidden}
 #steps [aria-current=true] span,#steps button:hover span{background:#e6bca5}
 #steps [aria-current=true] span:before{content:"";display:block;width:100%;height:100%;transform-origin:left;transform:scaleX(var(--fill));background:var(--red)}
-#steps [aria-current=true]{flex:1.7}
+#steps [aria-current=true]{color:var(--red);font-weight:600}
 .watch{font-size:13px;font-weight:550;color:var(--red);margin-top:auto;gap:7px}
 .watch svg{width:16px;height:16px;transition:transform .2s}
 .watch:hover svg{transform:translateX(4px)}
+html:has(#viewer[open]){overflow:hidden}
+#viewer{width:min(560px,94vw,max(340px,calc((94dvh - 232px)*1.304)));max-width:94vw;max-height:94dvh;padding:0;color:var(--ink);background:#fffdf6;border:1px solid #d5cbb8;border-radius:16px;box-shadow:0 16px 90px #29221640;overscroll-behavior:contain}
+#viewer::backdrop{background:#26241dc2}
+.viewerHead{display:flex;align-items:flex-start;gap:16px;justify-content:space-between;padding:20px 16px 17px 23px}
+.viewerHead h2{font-size:24px}
+.viewerHead p{color:var(--muted);font-size:14px;line-height:1.6;margin-top:7px}
+#dismiss{width:34px;height:34px;display:grid;place-items:center;flex:none;border-radius:50%;background:#f1ebe0}
+#dismiss:hover{background:#ece0cf}
+#viewer .transport{gap:10px}
+#seek{min-width:0;flex:1;accent-color:var(--red);cursor:pointer;height:28px}
+#viewer .caption b{white-space:normal}
+@media(max-width:500px){
+  .viewerHead{padding:15px;gap:6px}
+  .viewerHead h2{font-size:21px}
+  .viewerHead p{font-size:13px}
+  #steps{margin-right:2px}
+}
 @media(max-width:1050px) and (min-width:801px){
   .intro p{font-size:14px;letter-spacing:0}
   .stage{grid-template-columns:1fr 50%;gap:2%}
@@ -141,5 +158,16 @@ footer .brand{margin-right:auto}footer a{gap:7px}
   #story h1{font-size:39px}.intro p{font-size:12px}
   #number{margin-right:4px;font-size:12px}
   #steps{gap:3px}
+}
+@media(min-width:550px) and (max-height:560px) and (orientation:landscape){
+  #viewer{width:min(94vw,calc(116dvh + 270px))}
+  .viewerBody{display:grid;grid-template-columns:min(60%,116dvh) minmax(0,1fr);grid-template-rows:auto 1fr auto}
+  #detailFilm{grid-area:1/1/4/2;align-self:center}
+  .viewerHead{padding:12px;gap:4px}
+  .viewerHead h2{font-size:19px}
+  .viewerHead p{font-size:13px}
+  #viewer .caption{align-self:end;padding:8px 12px;border:0;color:var(--red);font-size:12px}
+  #viewer .caption span{display:none}
+  #viewer .transport{margin:0 8px 6px;height:34px}
 }
 @media(prefers-reduced-motion:reduce){.watch svg{transition:none}}

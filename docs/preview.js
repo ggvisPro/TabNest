@@ -123,18 +123,59 @@ const renderFilm=(()=>{
       t<.82?'两篇手记，组名是一长串域名':t<2.74?'两个标题里都有「山野手记」':
       t<4.78?'组名缩成四个字，标签栏腾出空间':'新页加入，图标旁的数量变成 3']
   }
+  const brands=[
+    {name:'YouTube',host:'youtube.com',color:'#bc3932',bg:'#fbe7df',titles:['京都散步影像','清晨的竹林'],
+      logo:rect(0,4,32,24,'#e52b25',7)+path('M13 10 23 16 13 22Z','none',0,'white')},
+    {name:'Google 文档',host:'docs.google.com',color:'#3165b4',bg:'#e3edfc',titles:['三天旅行计划','周末出行清单'],
+      logo:path('M5 3Q5 1 7 1H20L28 9V29Q28 31 26 31H7Q5 31 5 29Z','none',0,'#4385ec')+
+        path('M20 1V9H28Z','none',0,'#b9d2fd')+path('M11 15h11m-11 5h11m-11 5h7','white',1.7)},
+    {name:'Spotify',host:'open.spotify.com',color:'#287753',bg:'#e1f0e5',titles:['午后的咖啡馆','旅途中的音乐'],
+      logo:circle(16,16,16,'#32ce70')+path('M6 11q11-3 21 2M7 16q10-3 18 2M9 21q7-2 14 1','#153323',2.6)}
+  ]
+  // In each case the second tab creates a native group at the right edge.
+  // The shortened name and brand colour appear in both views together.
+  function smartGroup(t){
+    const [video,docs]=brands
+    const second=ramp(t,.91,1.32),red=ramp(t,1.55,2.46)
+    const fourth=ramp(t,3.34,3.78),swap=ramp(t,3.97,4.82),blue=ramp(t,4.66,5.44)
+    const redSpace=84*red,blueSpace=100*blue
+    const w=(450-redSpace-blueSpace)/(2+ramp(t,.42,1.03)+ramp(t,2.92,3.51))
+    const videoWidth=redSpace+w*(1+second)
+    const videoX=62+w*(1-swap),docX=62+videoWidth*swap
+    const across=Math.sin(Math.PI*swap)
+    function pageTab(b,n,x,active,alpha=1,dy=0){
+      const label=b.titles[n].slice(0,w<109?2:6)
+      return group(x,10+dy,rect(0,0,w-4,30,active?'#fffefa':'#f5f0e5',6)+
+        group(5,6,b.logo,1,18/32)+text(28,20,label,12,active?ink:muted)+
+        (w>=126?path('M'+(w-23)+' 12l7 7m0-7-7 7','#9e978a',1.2):''),alpha)
+    }
+    const tabs=pageTab(docs,0,docX+blueSpace,false,1-.97*across,10*across)+
+      pageTab(video,0,videoX+redSpace,second<.5)+
+      pageTab(video,1,Math.min(512-w,videoX+redSpace+w),second>=.5&&fourth<.5,second,10*(1-second))+
+      pageTab(docs,1,512-w,fourth>=.5,fourth,10*(1-fourth))+
+      tabBand(videoX,videoWidth-4,video.name,video.color,ramp(red,.8,1),78)+
+      tabBand(docX,512-docX,docs.name,docs.color,ramp(blue,.8,1),94)
+    function row(y,b,extra,formed){
+      const show=ramp(formed,.28,1)
+      return group(54,y,rect(0,0,432,72,'#f6f2e9',8)+rect(0,0,432*formed,72,b.bg,8)+
+        group(15,20,b.logo)+text(61,29,b.host,16,ink,600)+
+        text(61,54,b.titles[0],14,muted)+
+        group(14*(1-extra),0,circle(158,49,1.6,muted)+text(170,54,b.titles[1],14,muted),extra)+
+        text(414,28,(extra>.5?'2':'1')+' 页',14,muted,500,'end')+
+        group(0,0,path('M220 24h25m-5-5 5 5-5 5',b.color,1.8)+
+          rect(259,9,111,30,b.color,6)+text(314,30,b.name,15,'white',600,'middle'),show))
+    }
+    const total=2+Number(second>.5)+Number(fourth>.5),groups=Number(red>.8)+Number(blue>.8)
+    const card=overlay(32,165,476,228)+text(55,203,'当前窗口',21,ink,700,'start',serif)+
+      text(484,202,total+' 个标签页'+(groups?' · '+groups+' 个组':''),15,muted,500,'end')+
+      row(221,video,second,red)+row(304,docs,fourth,blue)
+    return [chrome(tabs,total===4?docs.host:video.host)+group(0,85,drawing)+rect(0,239,540,175,'#f6f1e6')+card,
+      t<.85?'视频和文档各开了一页':t<2.16?'同站第 2 页，自动建组':
+      t<3.48?'YouTube 用短名称和红色标记':t<5.24?'新文档也自动归到一起':'4 页分成两组，站名和颜色一眼可认']
+  }
   // Reorder the same three sites in another window. Colours are bound to
   // each site, independent of its position or the current document title.
   function brandColors(t){
-    const brands=[
-      {name:'YouTube',host:'youtube.com',color:'#bc3932',bg:'#fbe7df',titles:['京都散步影像','清晨的竹林'],
-        logo:rect(0,4,32,24,'#e52b25',7)+path('M13 10 23 16 13 22Z','none',0,'white')},
-      {name:'Google 文档',host:'docs.google.com',color:'#3165b4',bg:'#e3edfc',titles:['三天旅行计划','周末出行清单'],
-        logo:path('M5 3Q5 1 7 1H20L28 9V29Q28 31 26 31H7Q5 31 5 29Z','none',0,'#4385ec')+
-          path('M20 1V9H28Z','none',0,'#b9d2fd')+path('M11 15h11m-11 5h11m-11 5h7','white',1.7)},
-      {name:'Spotify',host:'open.spotify.com',color:'#287753',bg:'#e1f0e5',titles:['午后的咖啡馆','旅途中的音乐'],
-        logo:circle(16,16,16,'#32ce70')+path('M6 11q11-3 21 2M7 16q10-3 18 2M9 21q7-2 14 1','#153323',2.6)}
-    ]
     const windowView=(order,second)=>{
       const elapsed=second?t-3.66:t
       let top='',rows=''
@@ -368,7 +409,7 @@ const renderFilm=(()=>{
     circle(100,337,8,green)+circle(438,232,10,rust)+
     overlay(46,111,211,49)+text(61,142,'城市地图 · 京都散步路线',15)+
     badge(378,190,'目的地','#fffdf6',rust)
-  const renderers={'smart-naming':smartNaming,'brand-colors':brandColors,
+  const renderers={'smart-group':smartGroup,'smart-naming':smartNaming,'brand-colors':brandColors,
     'auto-group':autoGroup,'one-click':oneClick,duplicates,reuse,search,organize,archive,sleep}
   return (key,seconds)=>{
     const [content,label]=renderers[key](seconds)
