@@ -1,6 +1,7 @@
 import {live,focusTab,request,openCopy} from './browser.js'
 import {matches,keywords,recent,host,groupBy,defaults,safeReason,canReopen,web} from './core.js'
 import {previewCount,largeGroup,matchHint,nextCursor} from './quick-list.js'
+import {sitePlans,siteTargets} from './site-groups.js'
 import {$,esc,logo,icon,btn,favicon,marked,title,status} from './ui.js'
 
 const input=$('#query'),results=$('#results'),dialog=$('dialog')
@@ -16,6 +17,7 @@ if(!panel&&!mac){$('#mod').textContent='Ctrl';$('#alt').textContent='Alt'}
 let tabs=[],found=[],groups=[],cursor=0,win,mode=panel?'recent':'site',refresh,serial=0
 let settings=defaults, initialized=false, busy=false, timer, review
 let folded=new Set(), browsing, terms=[], currentTab
+let targets=new Map(), bulkPlans=[], undoGroups
 const expanded=new Set()
 const single=g=>mode==='site'&&g.rows.length===1
 const large=g=>!panel&&mode==='site'&&!terms.length&&g.rows.length>=largeGroup
@@ -44,17 +46,35 @@ function sections(rows){
   if(mode==='group')list.sort((a,b)=>Number(a.key==='none')-Number(b.key==='none'))
   return list
 }
+function groupDot(t){
+  return '<span class="groupDot" data-color="'+esc(t.group?.color||'grey')+'" aria-hidden="true"></span>'
+}
+function siteAction(g,i){
+  if(panel||mode!=='site')return ''
+  const plans=sitePlans(g.rows,targets,settings,1)
+  if(!plans.length){
+    if(!g.rows.every(t=>t.groupId>=0))return ''
+    const first=g.rows[0]
+    const same=g.rows.every(t=>t.groupId===first.groupId)
+    return '<span class="grouped" title="'+esc(same?first.group?.title||'未命名组':'已分别加入多个标签组')+'">'+
+      (same?groupDot(first):icon('check',13))+'已入组</span>'
+  }
+  const n=plans.reduce((sum,p)=>sum+p.items.length,0)
+  const label=plans.every(p=>p.groupId!==undefined)?'入组':'建组'
+  const tip='将「'+g.name+'」'+(terms.length?'中匹配的 ':'中的 ')+n+' 页按窗口归入 Chrome 标签组'
+  return btn('groupSite',tip,'group',label,'siteBuild',i)
+}
 function groupHeader(g,i){
   if(g.key===undefined||single(g))return ''
   if(panel)return '<div class="section cut">'+marked(g.name,terms)+'</div>'
   const closed=folded.has(g.key)
-  const mark=mode==='site'?favicon(g.rows[0]):icon(mode,15)
+  const mark=mode==='site'?favicon(g.rows[0]):mode==='group'&&g.rows[0].group?groupDot(g.rows[0]):icon(mode,15)
   const n=g.rows.filter(t=>!t.why).length
   const action=n ? btn('closeGroup','关闭「'+g.name+'」中可关闭的 '+n+' 页','',
     (input.value.trim()?'关闭匹配的 ':'关闭 ')+n+' 页','groupClose',i) : '<small class="protected">均受保护</small>'
   return '<div class="section"><button class="fold" data-act="fold" data-val="'+i+'" aria-expanded="'+!closed+'" title="'+esc(g.name)+'">'+
     icon(closed?'right':'down',15)+mark+'<b class="cut">'+marked(g.name,terms,9)+'</b><span class="qty">'+g.rows.length+'</span>'+
-    (g.detail?'<small>'+marked(g.detail,terms)+'</small>':'')+'</button>'+action+'</div>'
+    (g.detail?'<small>'+marked(g.detail,terms)+'</small>':'')+'</button>'+siteAction(g,i)+action+'</div>'
 }
 function recentStrip(){
   if(panel||mode==='recent'||terms.length||tabs.length<=3)return ''
@@ -65,7 +85,7 @@ function recentStrip(){
       '<button data-act="jump" data-val="'+t.id+'" title="'+esc((t.title||host(t.url))+' · '+t.windowName+'\n'+t.url)+'">'+
         favicon(t)+title(t)+'</button>').join('')+'</div>'
 }
-function row(t,solo=false){
+function row(t,solo,groupIndex){
   const i=found.push(t)-1
   const here=t.windowId===win&&t.active
   const domain=host(t.url)
@@ -84,7 +104,7 @@ function row(t,solo=false){
   if(panel)return page
   const control=t.why?'<span class="locked" title="'+esc(t.why)+' · 已保护" aria-label="'+esc(t.why)+' · 已保护">'+icon('shield',15)+'</span>':
     btn('closeTab','关闭「'+(t.title||domain)+'」'+(canReopen(t.url)?'并保留网址':'，无法从栖页恢复'),'close','','single',i)
-  return '<div class="line">'+page+control+'</div>'
+  return '<div class="line">'+page+(solo?siteAction(groups[groupIndex],groupIndex):'')+control+'</div>'
 }
 function draw(keep=false){
   const id=keep?found[cursor]?.id:null
@@ -100,6 +120,14 @@ function draw(keep=false){
   $('#summary').textContent=panel? (input.value?'匹配结果':'打开的标签')+' · '+rows.length:
     prefix+rows.length+' 个标签页'+(grouped?' · '+groups.length+({site:' 个网站',window:' 个窗口',group:' 组'})[mode]:'')
   if(!panel){
+    targets=siteTargets(tabs)
+    bulkPlans=sitePlans(rows,targets,settings)
+    const total=bulkPlans.reduce((sum,p)=>sum+p.items.length,0)
+    const create=$('#groupAll')
+    create.disabled=!total
+    create.innerHTML=icon('group',15)+(terms.length?'按匹配建组':'一键建组')
+    create.title=total?'按网站整理'+(terms.length?'匹配的 ':'')+total+' 页，在原窗口分别归入 '+bulkPlans.length+' 个 Chrome 标签组':
+      '同一窗口有至少两页同站网页时可批量建组。单页也可用网站旁的建组按钮。'
     const foldable=groups.filter(g=>!single(g))
     $('#toggle').hidden=!grouped||!foldable.length
     $('#toggle').textContent=foldable.every(g=>folded.has(g.key))?'全部展开':'全部折叠'
@@ -111,7 +139,7 @@ function draw(keep=false){
     const short=preview(g)
     const list=short?g.rows.slice(0,previewCount):g.rows
     const more=short?btn('more','展开此网站的全部标签','down','展开其余 '+(g.rows.length-previewCount)+' 页','more',i):''
-    let body=closed?'':list.map(t=>row(t,solo)).join('')+more
+    let body=closed?'':list.map(t=>row(t,solo,i)).join('')+more
     if(grouped&&!solo&&!closed)body='<div class="branch">'+body+'</div>'
     const html=groupHeader(g,i)+body
     return grouped?'<section>'+html+'</section>':html
@@ -174,8 +202,9 @@ async function choose(t,copy=false){
   }catch(e){await load(true);message(copy?e.message:'页面已变化，请重新选择')}
   finally{busy=false;if(panel)later()}
 }
-function message(text,undoId){
+function message(text,undoId,changes){
   clearTimeout(timer)
+  undoGroups=changes
   if(panel){
     $('#summary').textContent=text
     timer=setTimeout(()=>load(true),3500)
@@ -184,7 +213,8 @@ function message(text,undoId){
   const bar=$('#feedback')
   bar.hidden=false
   bar.innerHTML='<span class="cut" title="'+esc(text)+'">'+esc(text)+'</span>'+
-    (undoId?btn('undo','重新打开这批网址','history','撤销','',undoId):'')+btn('clear','关闭提示','close')
+    (changes?btn('undoGroups','仅将本次入组的页面移出标签组','history','撤销入组'):
+      undoId?btn('undo','重新打开这批网址','history','撤销','',undoId):'')+btn('clear','关闭提示','close')
   timer=setTimeout(()=>bar.hidden=true,8500)
 }
 async function changeTabs(job){
@@ -205,6 +235,17 @@ function closeRows(rows,name,checkGroup=false){
       (res.unavailable?'，其中 '+res.unavailable+' 页无法恢复':''),res.count>(res.unavailable||0)?res.id:null)
   })
 }
+function buildGroups(site){
+  const plans=site?sitePlans(site.rows,targets,settings,1):bulkPlans
+  const items=plans.flatMap(plan=>plan.items.map(({id,url,windowId})=>({id,url,windowId})))
+  if(!items.length)return
+  return changeTabs(async()=>{
+    const result=await request('siteGroups',{items,singleSite:!!site})
+    if(!result.count)return message('没有可归组的页面，请检查原有分组或稍后重试')
+    const skipped=items.length-result.count
+    message('已将 '+result.count+' 页归入 '+result.groups+' 个标签组'+(skipped?'，跳过 '+skipped+' 页':''),null,result.changed)
+  })
+}
 function askGroup(g){
   const rows=g.rows.filter(t=>!t.why)
   if(!rows.length)return
@@ -220,6 +261,7 @@ function askGroup(g){
   $('#cancel').focus()
 }
 if(!panel){
+  $('#groupAll').onclick=()=>buildGroups()
   $('[data-act=copyCurrent]').onclick=()=>choose(currentTab,true)
   $('#cancel').onclick=()=>dialog.close()
   $('#confirm').onclick=()=>{
@@ -232,6 +274,10 @@ if(!panel){
     const b=e.target.closest('button')
     if(!b||busy)return
     if(b.dataset.act==='clear')$('#feedback').hidden=true
+    else if(b.dataset.act==='undoGroups'&&undoGroups)changeTabs(async()=>{
+      const result=await request('undoSiteGroups',{items:undoGroups})
+      message('已移出 '+result.count+' 页'+(result.count<undoGroups.length?'，其余页面已变化':''))
+    })
     else changeTabs(async()=>{
       const res=await request('restore',{key:'history',id:b.dataset.val,windowId:win,undo:true})
       message('已重新打开 '+res.count+' 页'+(res.failed?'，未恢复 '+res.failed+' 页':''))
@@ -294,6 +340,7 @@ results.addEventListener('click',e=>{
       else {folded.add(k);if(!terms.length)expanded.delete(k)}
       draw(true);input.focus({preventScroll:true});return
     }
+    case 'groupSite':return buildGroups(groups[i])
     case 'closeGroup':return askGroup(groups[i])
     case 'closeTab':
       cursor=i;highlight(false)

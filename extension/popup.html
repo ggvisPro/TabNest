@@ -16,7 +16,11 @@
     <button data-mode="group" aria-pressed="false">标签组</button>
     <button data-mode="recent" aria-pressed="false">最近访问</button>
   </nav>
-  <div class="overview"><div id="summary" aria-live="polite"></div><button id="toggle" hidden></button></div>
+  <div class="overview">
+    <div id="summary" aria-live="polite"></div>
+    <button id="groupAll" class="siteBuild" disabled>一键建组</button>
+    <button id="toggle" hidden></button>
+  </div>
   <div id="results"></div>
   <div id="feedback" role="status" hidden></div>
   <footer><kbd>↑</kbd><kbd>↓</kbd> 选择 <kbd>↵</kbd> 切换 <span></span><kbd id="alt">⌥</kbd><kbd>↵</kbd> 另开副本 <span></span><kbd id="mod">⌘</kbd><kbd>↵</kbd> 管理全部</footer>

@@ -1,4 +1,4 @@
-export const defaults = {days: 7, sites: [], compact: false, layout: 'window', reuse:true, rightmost:true}
+export const defaults = {days:7, sites:[], compact:false, layout:'window', reuse:true, rightmost:true, autoGroup:true, groupMin:2}
 export const colors = ['blue', 'green', 'orange', 'purple', 'cyan', 'red', 'pink', 'yellow', 'grey']
 export const day = 86400000
 export function web(url) {
@@ -69,7 +69,7 @@ export function analyze(tabs, settings, now = Date.now()) {
   for (const t of free) {
     if (t.lastAccessed > 0 && now - t.lastAccessed >= settings.days * day) idle.push(t)
   }
-  for (const list of groupBy(free.filter(t=>t.groupId === -1), t=>t.windowId+'|'+host(t.url)).values()) {
+  for (const list of groupBy(free.filter(t=>t.groupId === -1&&web(t.url)), t=>t.windowId+'|'+host(t.url)).values()) {
     if (list.length >= 3) groups.push(list)
   }
   return {duplicates, extra, idle, groups, keep}

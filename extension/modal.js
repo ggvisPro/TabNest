@@ -34,15 +34,22 @@ export async function settingsForm(settings){
   const values=await show('偏好设置',
     '<label class="field inline">自动复用已有标签页<input type="checkbox" name="reuse" '+(settings.reuse?'checked':'')+'></label>'+
     '<p>完整网址相同时，优先切回本窗口的原页。后台打开只去重，不打断阅读。临时需要两份时，在快速搜索中点「另开当前页」或按住 Alt（Mac 为 ⌥）点击结果。</p>'+
+    '<label class="field inline">新标签自动按网站归组<input type="checkbox" name="autoGroup" '+(settings.autoGroup?'checked':'')+'></label>'+
+    '<p>同一窗口的同一主机名归到一个 Chrome 标签组。优先加入已有的同名网站组，不拆分手动分组。关闭后仍可在快速搜索中建组。</p>'+
+    '<label class="field inline">同一网站从第几页开始建组<select name="groupMin">'+[1,2,3].map(n=>'<option value="'+n+'" '+(n===settings.groupMin?'selected':'')+'>第 '+n+' 页</option>').join('')+'</select></label>'+
     '<label class="field inline">新标签和前台复用的原页移到最右边<input type="checkbox" name="rightmost" '+(settings.rightmost?'checked':'')+'></label>'+
-    '<p>从外部应用打开也生效。固定页、分屏和已有标签组保持原位。整组恢复和撤销不受影响。</p>'+
+    '<p>新页归组后靠组内右侧，已有标签组保持原位。固定页、分屏、整组恢复和撤销不受影响。</p>'+
     '<label class="field inline">久未访问的时间<select name="days">'+[1,3,7,14,30].map(n=>'<option '+(n===settings.days?'selected':'')+' value="'+n+'">'+n+' 天</option>').join('')+'</select></label>'+
     '<label class="field inline">使用紧凑列表<input type="checkbox" name="compact" '+(settings.compact?'checked':'')+'></label>'+
     '<label class="field">保护这些网站及其子域名<textarea rows="3" name="sites" placeholder="每行一个域名，如 docs.example.com">'+esc(settings.sites.join('\n'))+'</textarea></label>'+
     '<p>这些网站允许同时打开多份，不自动移位或参与批量整理。保存快照仍会收录普通网页的网址。</p>'+
     '<div class="keys"><span>快速切换 <kbd>'+key('_execute_action')+'</kbd></span><span>打开管理页 <kbd>'+key('dashboard')+'</kbd></span></div>'+
     '<p>可在 chrome://extensions/shortcuts 修改。管理页支持 / 搜索、↑ ↓ 选择、回车跳转、Shift 连选和 Esc 取消。</p>',
-    '保存设置')
+    '保存设置',form=>{
+      const {autoGroup,groupMin}=form.elements
+      autoGroup.onchange=()=>{groupMin.disabled=!autoGroup.checked}
+      autoGroup.onchange()
+    })
   if(!values) return
   const sites=values.get('sites').trim().split(/[\s，,]+/).filter(Boolean).map(s=>{
     try {
@@ -52,7 +59,8 @@ export async function settingsForm(settings){
     throw Error('域名格式无效，设置未保存')
   })
   return {days:+values.get('days'),compact:values.has('compact'),sites:[...new Set(sites)],
-    reuse:values.has('reuse'),rightmost:values.has('rightmost')}
+    reuse:values.has('reuse'),rightmost:values.has('rightmost'),
+    autoGroup:values.has('autoGroup'),groupMin:Number(values.get('groupMin'))||settings.groupMin}
 }
 export const ops={
   snapshot:['保存快照','仅将普通网页的标题、网址和分组保存在本机，原标签页保持打开。','保存快照'],

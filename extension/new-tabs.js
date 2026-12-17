@@ -1,12 +1,13 @@
-import {defaults, protectedSite, recent, web} from './core.js'
+import {defaults, host, protectedSite, recent, web} from './core.js'
 import {focusTab, own} from './browser.js'
+import {autoJoinSite} from './site-groups.js'
 
 // Only the first navigation of a newly created tab may trigger reuse.
 // Session storage survives service-worker restarts without storing any URLs.
 const session = chrome.storage.session
 const key = id => 'newTab:' + id
 const pending = new Set()
-const intentional = new Set()
+const intentional = new Map()
 const creating = new Set()
 const wait = ms => new Promise(resolve => setTimeout(resolve,ms))
 const blank = url => !url || /^(about:blank|chrome:\/\/(newtab|new-tab-page|new-tab-page-third-party)\/?)([?#].*)?$/.test(url)
@@ -27,16 +28,25 @@ async function placeLast(id,windowId,settings,expectedUrl){
   const list=await chrome.tabs.query({windowId})
   if(list.at(-1)?.id===id)return
   const t=await chrome.tabs.get(id)
-  if(t.windowId!==windowId || t.incognito || t.pinned || t.groupId>=0 || t.splitViewId>=0)return
+  if(t.windowId!==windowId || t.incognito || t.pinned || t.splitViewId>=0)return
   if(expectedUrl ? !matches(t,expectedUrl) : !normal(t))return
-  if(!protectedSite(t.pendingUrl||t.url,settings))await chrome.tabs.move(id,{index:-1})
+  if(protectedSite(t.pendingUrl||t.url,settings))return
+  if(t.groupId<0)return chrome.tabs.move(id,{index:-1})
+  // Keep a reused tab within its site group. Never move a custom group.
+  if(!expectedUrl||!settings.autoGroup)return
+  const group=await chrome.tabGroups.get(t.groupId)
+  const members=list.filter(item=>item.groupId===t.groupId)
+  if(group.shared||group.title!==host(expectedUrl)||!members.length||
+     !members.every(item=>web(item.url)&&host(item.url)===group.title))return
+  const last=members.at(-1)
+  if(last.id!==id)await chrome.tabs.move(id,{index:last.index})
 }
 
-// Skip automatic rules only for the exact tab created by a restore or an
-// explicit copy. onCreated can precede the resolution of the create call.
-export async function createWithoutReuse(create) {
+// Restores keep their own positions and groups. A requested copy bypasses
+// reuse but can join its site. onCreated may precede the create callback.
+export async function createWithoutReuse(create,kind='restore') {
   const task=create().then(tab=>{
-    intentional.add(tab.id)
+    intentional.set(tab.id,kind)
     return tab
   })
   creating.add(task)
@@ -63,14 +73,23 @@ chrome.tabs.onCreated.addListener(tab=>{
   enqueue(async()=>{
     try {
       await settled
-      if(intentional.delete(id)||startup||!normal(tab)) return
+      const kind=intentional.get(id)
+      intentional.delete(id)
+      if(kind==='restore'||startup||!normal(tab)) return
       const [settings,w]=await Promise.all([prefs(),chrome.windows.get(tab.windowId)])
-      if(w.type!=='normal'||w.incognito||(!settings.reuse&&!settings.rightmost))return
+      if(w.type!=='normal'||w.incognito||(!settings.reuse&&!settings.rightmost&&!settings.autoGroup))return
       const current=await chrome.tabs.get(id)
       const url=current.pendingUrl||current.url
       if(!normal(current)||current.windowId!==tab.windowId||url?.startsWith(own))return
-      if(settings.reuse && (blank(url)||web(url))) await session.set({[key(id)]:tab.windowId})
-      await placeLast(id,tab.windowId,settings)
+      if((settings.reuse||settings.autoGroup)&&(blank(url)||web(url))){
+        const marker={windowId:tab.windowId,copy:kind==='copy'}
+        // Chrome may clear the opener as soon as another tab gains focus.
+        if(tab.openerTabId>=0&&tab.groupId>=0&&tab.groupId===current.groupId){
+          marker.inherited=tab.groupId
+        }
+        await session.set({[key(id)]:marker})
+      }
+      if(kind!=='copy')await placeLast(id,tab.windowId,settings)
     }finally{pending.delete(id)}
   })
 })
@@ -79,6 +98,11 @@ chrome.tabs.onDetached.addListener(id=>enqueue(()=>session.remove(key(id))))
 
 function matches(t,url){
   return !t.incognito && !t.pendingUrl && t.url===url
+}
+async function waitingForNavigation(tabs){
+  if(!tabs.length)return new Set()
+  const markers=await session.get(tabs.map(t=>key(t.id)))
+  return new Set(tabs.filter(t=>pending.has(t.id)||markers[key(t.id)]!==undefined).map(t=>t.id))
 }
 async function reuse(id,url,windowId,settings){
   const windows=await chrome.windows.getAll({windowTypes:['normal'],populate:true})
@@ -109,19 +133,24 @@ async function reuse(id,url,windowId,settings){
   if(list.length<2||copy.windowId!==windowId||!normal(copy)||!matches(copy,url)||!matches(original,url))return
   if(foreground&&!original.active || !foreground&&copy.active&&!fresh.active)return
   await chrome.tabs.remove(id)
+  return true
 }
 chrome.webNavigation.onCommitted.addListener(details=>{
   const {tabId:id,url,frameId,transitionType,transitionQualifiers}=details
   if(frameId!==0 || id<0 || blank(url) || details.documentLifecycle!=='active')return
   const started=Date.now()
   enqueue(async()=>{
-    const windowId=(await session.get(key(id)))[key(id)]
-    if(windowId===undefined)return
+    const marker=(await session.get(key(id)))[key(id)]
+    if(marker===undefined)return
+    const windowId=marker.windowId??marker
     await session.remove(key(id))
-    if(!web(url) || ['form_submit','reload'].includes(transitionType) ||
-        transitionQualifiers.some(q=>['server_redirect','client_redirect','forward_back'].includes(q)))return
+    if(!web(url))return
     const settings=await prefs()
-    if(settings.reuse && Date.now()-started<2000)await reuse(id,url,windowId,settings)
+    if(protectedSite(url,settings))return
+    const reusable=!marker.copy&&!['form_submit','reload'].includes(transitionType)&&
+      !transitionQualifiers.some(q=>['server_redirect','client_redirect','forward_back'].includes(q))
+    if(reusable&&settings.reuse&&Date.now()-started<2000&&await reuse(id,url,windowId,settings))return
+    if(settings.autoGroup)await autoJoinSite(id,windowId,url,settings,waitingForNavigation,marker)
   })
 })
 chrome.webNavigation.onErrorOccurred.addListener(({frameId,tabId,url})=>{

@@ -1,6 +1,7 @@
 import {live, focusTab, home, state} from './browser.js'
-import {safeReason, analyze, colors, web, canReopen, host, groupBy, cleanImport} from './core.js'
+import {safeReason, analyze, colors, web, canReopen, groupBy, cleanImport} from './core.js'
 import {createWithoutReuse} from './new-tabs.js'
+import {groupSites,undoSiteGroups} from './site-groups.js'
 
 async function dashboard(windowId) {
   const open = (await chrome.tabs.query({windowId})).find(t => t.url === home || t.pendingUrl === home)
@@ -14,7 +15,7 @@ async function openCopy({id,url,windowId}) {
   if(!source||source.incognito||source.pendingUrl||source.url!==url||
     destination.incognito||destination.type!=='normal')
     throw Error('页面或窗口已变化，请重新选择')
-  const tab=await createWithoutReuse(()=>chrome.tabs.create({url,windowId,active:true}))
+  const tab=await createWithoutReuse(()=>chrome.tabs.create({url,windowId,active:true}),'copy')
   return {id:tab.id}
 }
 chrome.commands.onCommand.addListener(async (name,tab)=>{
@@ -23,7 +24,7 @@ chrome.commands.onCommand.addListener(async (name,tab)=>{
 
 const set = (key,value) => chrome.storage.local.set({[key]:value})
 const copy = ({url,title,group,groupId,windowId,index}) => ({
-  url:canReopen(url)?url:'',title,group,groupId,windowId,index
+  url:canReopen(url)?url:'',title,group:group&&{title:group.title,color:group.color},groupId,windowId,index
 })
 async function save(key,tabs,name,store) {
   const item = {id:crypto.randomUUID(),time:Date.now(),name,tabs:tabs.map(copy)}
@@ -77,7 +78,9 @@ async function restore(item,windowId,separate,undo) {
 async function run(m) {
   if (m.type === 'dashboard') return dashboard(m.windowId)
   if (m.type === 'copy') return openCopy(m)
+  if (m.type === 'undoSiteGroups') return undoSiteGroups(m.items)
   const store = await state()
+  if (m.type === 'siteGroups') return groupSites(m.items,store.settings,m.singleSite?1:2)
   if (m.type === 'settings') return set('settings',{...store.settings,...m.changes})
   if (m.type === 'import') {
     const incoming = cleanImport(m.input)
@@ -140,13 +143,14 @@ async function run(m) {
     }
     return {count:closed.length,id:item.id,key,unavailable:closed.filter(t=>!canReopen(t.url)).length}
   }
-  if (m.type==='auto' || m.type==='group') {
-    const lists = m.type==='auto' ? analyze(tabs,store.settings).groups : [...groupBy(tabs,t=>t.windowId).values()]
+  if(m.type==='auto')return groupSites(analyze(tabs,store.settings).groups.flat(),store.settings,3)
+  if(m.type==='group'){
+    const lists=[...groupBy(tabs,t=>t.windowId).values()]
     let n=0
     for (const list of lists) {
       try {
         const id = await chrome.tabs.group({tabIds:list.map(t=>t.id),createProperties:{windowId:list[0].windowId}})
-        await chrome.tabGroups.update(id,{title:m.type==='auto'?host(list[0].url):m.name,color:colors[n%colors.length]})
+        await chrome.tabGroups.update(id,{title:m.name,color:colors[n%colors.length]})
         count+=list.length
         n++
       } catch { /* A group may be locked during a drag. */ }

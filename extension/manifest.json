@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "栖页 · TabNest",
-  "version": "1.3.0",
-  "description": "复用已打开的网址，新标签靠右打开。跨窗口搜索、分组、暂存和恢复，数据保存在本机。",
+  "version": "1.4.0",
+  "description": "复用已打开的网址，新标签按网站归入 Chrome 标签组。快速搜索、一键建组、暂存和恢复，数据保存在本机。",
   "minimum_chrome_version": "121",
   "incognito": "not_allowed",
   "permissions": ["tabs", "storage", "tabGroups", "favicon", "sidePanel", "webNavigation"],

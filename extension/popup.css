@@ -49,7 +49,26 @@ footer span{flex:1}footer kbd:nth-child(3){margin-left:10px}
 .quick .modes button[aria-pressed=true]{border:0;outline:1px solid #e0dacd;background:var(--white);font-weight:560}
 .overview,.line,.quick .section,#feedback,.confirmButtons{display:flex;align-items:center}
 .overview{height:34px;justify-content:space-between;padding:0 4px}
-.quick #summary{margin:0}
+.quick #summary{margin:0 auto 0 0}
+.siteBuild,.grouped{display:inline-flex;align-items:center;gap:4px;flex:none;min-height:24px;padding:0 6px;font-size:11px;color:var(--sage)}
+.siteBuild:hover{background:#e7ecdf;color:#36553d}
+.siteBuild .ico{width:14px;height:14px}
+.grouped{color:#78766b;gap:5px}
+.groupDot{display:inline-block;width:9px;height:9px;flex:none;border-radius:50%;background:#858787}
+.fold .groupDot{width:11px;height:11px;margin:0 2px}
+.groupDot[data-color=blue]{background:#3978df}
+.groupDot[data-color=red]{background:#db5144}
+.groupDot[data-color=yellow]{background:#dea31b}
+.groupDot[data-color=green]{background:#399767}
+.groupDot[data-color=pink]{background:#d85799}
+.groupDot[data-color=purple]{background:#9457d2}
+.groupDot[data-color=cyan]{background:#259aa7}
+.groupDot[data-color=orange]{background:#e47b32}
+.line .siteBuild,.line .grouped{margin-right:7px}
+.overview #groupAll{font-weight:550;font-size:12px;margin-left:6px;background:#e9eee3;padding:0 8px}
+.overview #groupAll:enabled:hover{background:#dbe6d2}
+.overview #groupAll:disabled{background:transparent}
+.overview #groupAll:has(+ #toggle:not([hidden])){margin-right:10px}
 #toggle{font-size:12px;color:var(--muted);min-height:24px;padding:0 4px}
 .quick #results{height:350px;overflow-y:auto;scroll-padding-top:34px;overscroll-behavior:contain}
 @media(min-height:300px) and (max-height:583px){
@@ -79,7 +98,7 @@ footer span{flex:1}footer kbd:nth-child(3){margin-left:10px}
 .quick footer,#feedback{height:42px}
 #feedback{margin-top:8px;gap:12px;background:#edeee4;padding:0 6px 0 12px;color:#475941;border-radius:6px;font-size:12px}
 #feedback>span{margin-right:auto}
-#feedback [data-act=undo]{padding:0 5px;font-weight:600;color:var(--brand)}
+#feedback [data-act^=undo]{padding:0 5px;font-weight:600;color:var(--brand)}
 #feedback:not([hidden])+footer{display:none}
 .quick dialog{width:420px;border:1px solid var(--rule);border-radius:12px;background:var(--white);padding:20px;color:var(--ink)}
 .quick dialog::backdrop{background:#2f2d2444;backdrop-filter:blur(2px)}

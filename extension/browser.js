@@ -5,7 +5,7 @@ export async function live() {
   const [windows, groups] = await Promise.all([
     chrome.windows.getAll({populate:true,windowTypes:['normal']}), chrome.tabGroups.query({})
   ])
-  const byId = new Map(groups.map(g=>[g.id,{title:g.title || '',color:g.color}]))
+  const byId = new Map(groups.map(g=>[g.id,{title:g.title || '',color:g.color,shared:!!g.shared}]))
   return windows.filter(w=>!w.incognito).flatMap(w=>w.tabs.filter(t=>
     !t.incognito && ![t.url,t.pendingUrl].some(u=>u?.startsWith(own))
   ).map(t=>({...t, url:t.url || t.pendingUrl || '', group:byId.get(t.groupId)})))
