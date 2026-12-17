@@ -1,16 +1,18 @@
 # 栖页 · TabNest
 
-[功能演示](https://ggvispro.github.io/TabNest/)　·　[下载 v1.2.1](https://github.com/ggvisPro/TabNest/releases/download/v1.2.1/TabNest-1.2.1.zip)　·　[安装指南](https://ggvispro.github.io/TabNest/#install)　·　[反馈问题](https://github.com/ggvisPro/TabNest/issues)
+[功能演示](https://ggvispro.github.io/TabNest/)　·　[下载 v1.4.0](https://github.com/ggvisPro/TabNest/releases/download/v1.4.0/TabNest-1.4.0.zip)　·　[安装指南](https://ggvispro.github.io/TabNest/#install)　·　[反馈问题](https://github.com/ggvisPro/TabNest/issues)
 
 在几十个 Chrome 标签页中找到刚才那份文档，按几下键就能切回去。再次从外部打开相同链接时，栖页会尽量复用原来的标签，保留你正在看的位置。
 
 适用于桌面版 Chrome 121 及以上。中文界面，无需账号，无需构建。
 
-**源码版 v1.4.0**　新开的同站网页自动加入 Chrome 顶部标签组。快速搜索支持一键建组、搜索后只整理匹配项和撤销入组。已有的 [v1.2.1 发布包](https://github.com/ggvisPro/TabNest/releases/tag/v1.2.1) 仍可下载。
+**[v1.4.0 更新说明](https://github.com/ggvisPro/TabNest/releases/tag/v1.4.0)**　新开的同站网页自动加入 Chrome 顶部标签组。已经开了很多页时，也可以在快速搜索里一键整理。支持只处理匹配项和撤销入组，无新增权限。
+
+[观看自动归组动画](https://ggvispro.github.io/TabNest/?demo=auto-group)　·　[观看一键建组动画](https://ggvispro.github.io/TabNest/?demo=one-click)
 
 ## 安装试用
 
-1. 下载 [TabNest-1.2.1.zip](https://github.com/ggvisPro/TabNest/releases/download/v1.2.1/TabNest-1.2.1.zip)，解压到可以长期保留的位置。GitHub 自动生成的 Source code 压缩包缺少图标和插画，请使用发布附件。
+1. 下载 [TabNest-1.4.0.zip](https://github.com/ggvisPro/TabNest/releases/download/v1.4.0/TabNest-1.4.0.zip)，解压到可以长期保留的位置。GitHub 自动生成的 Source code 压缩包缺少图标和插画，请使用发布附件。
 2. 在 Chrome 地址栏输入 `chrome://extensions/`，打开右上角的「开发者模式」。
 3. 点击「加载未打包的扩展程序」或「加载已解压的扩展程序」，选择直接包含 `manifest.json` 的 `TabNest` 文件夹。
 4. 在 Chrome 的扩展菜单固定栖页。点击小鸟图标或按下快捷键即可开始。
@@ -48,10 +50,10 @@
 直接安装请使用上方发布附件。仓库的 `extension/` 保存扩展源码，`docs/` 是产品站点。图标和插画随 Release 单独提供。若要修改源码，先下载对应的发布附件，在仓库根目录运行以下命令。脚本会核对安装包的 SHA-256，仅提取所需的六个静态资源。接着在 Chrome 中加载 `extension/`。
 
 ```sh
-python3 tools/assets.py /path/to/TabNest-1.2.1.zip
+python3 tools/assets.py /path/to/TabNest-1.4.0.zip
 ```
 
-v1.4.0 沿用 v1.2.1 的图标和插画。使用 Node.js 运行 `npm test` 可检查搜索、列表选择、网站分组和标签保护规则，无需安装 npm 依赖。
+使用 Node.js 运行 `npm test` 可检查搜索、列表选择、网站分组和标签保护规则，无需安装 npm 依赖。
 
 [完整使用说明与权限说明](extension/使用说明.md)
 

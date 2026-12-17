@@ -36,7 +36,7 @@ const renderFilm=(()=>{
     const title=w>=105?item[0]:item[0].slice(0,2)
     return group(x,10+y,rect(0,0,w-3,34,active?'#fffef9':tint?'#dcead6':'#e8e2d7',7)+
       (w>25?(asleep?moon(6,7):tile(item,7,8,17)):'')+
-      (w>60?text(30,22,title,12,active?ink:muted,active?650:500):'')+
+      (w>=58?text(30,22,title,12,active?ink:muted,active?650:500):'')+
       (w>=83?path('M'+(w-20)+' 14l7 7m0-7-7 7','#9a9286',1.2):''),opacity)
   }
   function strip(list,active=0){
@@ -72,6 +72,96 @@ const renderFilm=(()=>{
   const overlay=(x,y,w,h)=>rect(x+2,y+7,w,h,'#49362322',13)+rect(x,y,w,h,'#fffdf7',13,'#ded3c1')
   const line=(x,y,w)=>rect(x,y,w,1,rule)
   const specs=(x,y,item,label,status)=>tile(item,x,y-16)+text(x+28,y,label,14)+text(454,y,status,13,muted,450,'end')
+  const notesSite='notes.example',atlasSite='atlas.example'
+  const urlForNote=notesSite+'/kyoto'
+  const river=['河岸路线','A',map[2]]
+  // A native group has a name at the front and one shared coloured underline.
+  function tabBand(x,width,name,color,p,labelWidth=101){
+    return group(x,0,rect(0,13,labelWidth,25,color,7)+
+      text(labelWidth/2,30,name,12,'#fff',600,'middle')+
+      rect(0,40,width*p,3,color,1.5),p)
+  }
+  function autoGroup(t){
+    const second=ramp(t,.86,1.54),pair=ramp(t,2.12,3.18)
+    const third=ramp(t,3.92,4.62),join=ramp(t,4.83,5.55)
+    const swap=Math.sin(Math.PI*pair)
+    const mapX=mix(287-75*second,62,pair)
+    const mapW=mix(225-75*second,106-19*third,pair)
+    const groupX=mapX+mapW+2
+    const start=mix(62,groupX+106,pair)
+    const w=mix(225-75*second,(513-start)/(2+third),pair)
+    const cafeX=mix(62+2*(225-75*second),start+w,pair)
+    const top=tab(map,mapX,mapW,false,1-.92*swap,8*swap)+
+      tab(note,start,w,t<1.17,1,-7*swap,false,pair>.4)+
+      tab(cafe,cafeX,w,t>=1.17&&t<4.24,second,9*(1-second),false,pair>.4)+
+      tab(book,start+2*w,w,true,third,10*(1-third),false,join>.45)+
+      tabBand(groupX,513-groupX-w*third*(1-join),notesSite,green,ramp(t,3,3.42))
+    const url=notesSite+(t<1.17?'/kyoto':t<4.24?'/cafe':'/books')
+    const card=(item,href,x,y,grouped,fresh,alpha=1)=>{
+      const rowColor=fresh>.1?'#fbebdc':grouped>.4?'#f0f6eb':'#f6f2e9'
+      return group(x,y,rect(0,0,438,35,rowColor,6)+tile(item,11,7,21)+
+        text(44,23,item[0],15,ink,550)+text(159,23,href,14,muted)+
+        group(0,0,badge(352,5,'新标签','#f6d7be',rust,76),fresh>.35?fresh:0)+
+        group(0,0,check(405,17),fresh>.35?0:grouped),alpha)
+    }
+    const rowY=244,offset=40*(2-second-third)
+    const cards=overlay(31,183,478,214-offset)+
+      text(51,215,'当前窗口',19,ink,700,'start',serif)+
+      (pair>.88?badge(339,195,'同站 '+(join>.88?3:2)+' 页 · 已归组','#e4efdc',green,148):
+        text(486,214,second>.6?'发现同一网站的第 2 页':'2 页 · 2 个网站',14,second>.6?rust:muted,550,'end'))+
+      group(0,0,rect(44,rowY+21,4,76+40*join,green,2),pair)+
+      card(map,atlasSite+'/map',51+9*swap,rowY-18+40*(1-pair),0,0,1-.97*swap)+
+      card(note,urlForNote,51-5*swap,rowY-18+40*pair,pair,0)+
+      card(cafe,notesSite+'/cafe',51+75*(1-second),rowY+62,pair,second*(1-pair),second)+
+      card(book,notesSite+'/books',51+75*(1-third),rowY+102,join,third*(1-join),third)
+    return [chrome(top,url)+group(0,85,drawing)+rect(0,239,540,175,'#f6f1e6')+
+      group(0,offset,cards),
+      t<.9?'手记和地图各开了一页':t<2.38?'新开咖啡清单，和手记来自同一网站':
+      t<4?'同站第 2 页，自动建成标签组':t<5.28?'再打开一页古书店笔记':'第 3 页自动排到组内最右侧']
+  }
+  function oneClick(t){
+    const launch=ramp(t,.75,1.2),approach=ramp(t,1.6,2.78)
+    const clickAt=2.91,press=Math.sin(Math.PI*ramp(t,clickAt-.09,clickAt+.28))
+    const move=ramp(t,3.13,4.05),settle=ramp(t,4.12,4.7)
+    const blue=map[2]
+    const stripTabs=[note,map,cafe,river].map((item,i)=>{
+      const order=[0,2,1,3][i]
+      const x=mix(62+112.5*i,(order<2?163:391)+60*(order%2),move)
+      return tab(item,x,mix(112.5,60,move),i===0,1,
+        (i===1?11:i===2?-11:0)*Math.sin(Math.PI*move),false,false)
+    }).join('')+tabBand(62,220,notesSite,green,settle,96)+tabBand(290,220,atlasSite,blue,settle,96)
+    const site=(y,domain,a,b,color)=>{
+      const done=settle>.45
+      return group(56,y,rect(0,0,427,29,done?(color===green?'#e8f0df':'#e5eef3'):'#f5f1e7',5)+
+        path('M10 12l4 4 4-4',muted)+tile(a,27,5,18)+text(54,20,domain,15,ink,600)+
+        text(188,20,'2 页',13,muted)+
+        (done?circle(356,14,5,color)+text(412,20,'已入组',13,color,600,'end'):text(411,20,'建组',13,green,500,'end'))+
+        path('M36 34v43m0-35h10m-10 26h10','#d3caba')+
+        text(56,48,a[0],14)+text(56,74,b[0],14)+
+        group(0,0,check(395,43)+check(395,68),settle))
+    }
+    const board=overlay(39,92,462,312)+
+      '<use href="#robin" x="56" y="101" width="26" height="26"/>'+
+      text(90,121,'栖页',19,ink,700,'start',serif)+
+      text(140,120,'快速搜索',14,muted)+badge(403,102,'⌥ ⇧ K','#f1ece1','#615644',79)+
+      text(58,157,'共 4 个标签页 · 2 个网站',14,muted)+
+      group(367+press*2,133+press,rect(0,0,116-4*press,32-2*press,settle>.5?'#edece5':'#e1ecd9',6)+
+        path('M13 10h6l3 3h8v10H13ZM19 18h6m-3-3v6',green,1.3)+
+        text(39,21,'一键建组',15,green,650))+
+      site(176,notesSite,note,cafe,green)+site(263,atlasSite,map,river,blue)+
+      line(56,350,427)+
+      (settle>.42?group(55,357,rect(0,0,429,36,'#eaf0e2',6)+check(22,18)+
+        text(44,24,'已将 4 页归入 2 个标签组',15,green,550)+
+        text(414,24,'撤销入组',14,rust,600,'end'),settle):
+        text(59,380,'按网站整理，保留已有的手动分组',14,muted))
+    const mouse=cursor(mix(mix(450,509,ramp(t,.04,.62)),442,approach),
+      mix(mix(126,61,ramp(t,.04,.62)),153,approach),t,t<1.5?.68:clickAt,
+      ramp(t,.02,.26)*(1-ramp(t,3.28,3.78)))
+    return [chrome(stripTabs,urlForNote)+page+group(0,0,mask,launch)+
+      group(32*(1-launch),-10*(1-launch),board,launch)+mouse,
+      t<1?'点开栖页，查看散落的标签':t<3?'在快速搜索中点「一键建组」':
+      t<4.5?'手记和地图按网站分开排列':'4 页归入 2 个组，还能撤销入组']
+  }
   function duplicates(t){
     const p=ramp(t,3.1,3.95),fade=ramp(t,2.97,3.42)
     const tabs=[note,map,note,photo,note].map((item,i)=>{
@@ -124,14 +214,14 @@ const renderFilm=(()=>{
       t<1.75?'在任意窗口输入关键词':t<4.25?'用方向键选中另一窗口的旅行手记':'回车切换，直接回到目标页']
   }
   function organize(t){
-    const p=ramp(t,2.62,3.68),s=ramp(t,4.25,5.02)
+    const p=ramp(t,2.62,3.68),s=ramp(t,4.68,5.32)
     const ids=[0,3,1,4,2]
     const tabs=[note,map,cafe,photo,book].map((item,i)=>{
       const same=item[2]===note[2]
-      const x=62+mix(i*90,ids[i]*90,p)
-      return tab(item,mix(x,ids[i]<3?88:185+(ids[i]-3)*158,s),mix(90,158,s),item===map,
+      const x=mix(62+i*90,168+ids[i]*69,p)
+      return tab(item,mix(x,ids[i]<3?88:168+(ids[i]-3)*172,s),mix(90-21*p,172,s),item===map,
         same?1-s:1,(same?-1:1)*10*Math.sin(Math.PI*p),false,same&&p>0)
-    }).join('')+group(0,0,rect(63,11,116,29,'#deebd4',8)+text(121,31,'旅行笔记  3',14,green,600,'middle'),s)
+    }).join('')+tabBand(62,310-209*s,notesSite,green,ramp(t,3.47,3.76))
     const board=overlay(43,104,454,290)+text(66,138,'按网站分组',21,ink,700,'start',serif)+
       text(473,137,'当前窗口',13,muted,500,'end')+
       [note,map,cafe,photo,book].map((item,i)=>{
@@ -142,9 +232,11 @@ const renderFilm=(()=>{
           text(104,22,item[0],14)+text(445,22,same?'notes.example':i===1?'atlas.example':'photo.example',13,same?green:muted,500,'end'))
       }).join('')+text(66,363,'3 页来自同一个网站',13,muted)+button(353,341,124,'创建分组',t,2.45)+
       cursor(mix(288,432,ramp(t,.84,2.34)),mix(238,364,ramp(t,.84,2.34)),t,2.45,ramp(t,.3,.65)*(1-ramp(t,2.62,3)))
-    return [chrome(tabs,'atlas.example/map')+mapPage+intro(mask+board,t,-1,3.88)+
-      intro(overlay(67,98,252,45)+check(87,120)+text(108,126,'旅行笔记 · 3 页已收进一组',14,green),t,5.06),
-      t<2.5?'找到散落在同一窗口的三个同站页面':t<4.8?'把同站页面移到一起，创建标签组':'折起整个标签组，其他页面仍然打开']
+    const point=ramp(t,3.76,4.52)
+    return [chrome(tabs,'atlas.example/map')+mapPage+intro(mask+board,t,-1,3.5)+
+      cursor(mix(221,126,point),mix(126,25,point),t,4.6,ramp(t,3.76,4)*(1-ramp(t,4.93,5.28)))+
+      intro(overlay(64,171,253,45)+check(85,193)+text(106,199,'已折叠 3 页，再次点组名可展开',14,green),t,5.34),
+      t<2.5?'找到同一窗口的三个同站页面':t<4.7?'建好组，点击顶部的组名':'折起整个标签组，其他页面仍然打开']
   }
   function archive(t){
     const p=ramp(t,1.84,2.95)-ramp(t,4.61,5.68)
@@ -194,9 +286,9 @@ const renderFilm=(()=>{
     circle(100,337,8,green)+circle(438,232,10,rust)+
     overlay(46,111,211,49)+text(61,142,'城市地图 · 京都散步路线',15)+
     badge(378,190,'目的地','#fffdf6',rust)
-  const renderers=[duplicates,reuse,search,organize,archive,sleep]
-  return (n,seconds)=>{
-    const [content,label]=renderers[n](seconds)
+  const renderers={'auto-group':autoGroup,'one-click':oneClick,duplicates,reuse,search,organize,archive,sleep}
+  return (key,seconds)=>{
+    const [content,label]=renderers[key](seconds)
     return ['<svg viewBox="0 0 540 414" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg">'+content+'</svg>',label]
   }
 })()

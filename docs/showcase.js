@@ -1,4 +1,4 @@
-// Play six silent scenes using only the fictional data drawn in preview.js.
+// The demos use only the fictional pages illustrated in preview.js.
 ;(()=>{
   const $=selector=>document.querySelector(selector)
   const demo=$('.demo'),film=$('#film'),bar=$('.transport'),player=$('#autoplay')
@@ -6,14 +6,18 @@
   const period=6800
   const icon=id=>'<svg aria-hidden="true"><use href="#'+id+'"/></svg>'
   const slides=[
+    {key:'auto-group',name:'自动归组',headline:'同一个站，<br>自动<span>归组。</span>',
+      copy:'在同一窗口打开同站第 2 页，自动建组。<br>再开新页，就排到组内最右边。'},
+    {key:'one-click',name:'一键建组',headline:'散开的标签，<br><span>一键</span>建组。',
+      copy:'在快速搜索里按网站整理已打开的页面。<br>先搜再建组，就只整理匹配的标签。'},
     {key:'duplicates',name:'标签页智能去重',headline:'开了三次，<br>只留<span>一页。</span>',
       copy:'跨窗口找出完全相同的网址。<br>核对后清掉多余副本，受保护的页面会保留。'},
     {key:'reuse',name:'自动复用原页',headline:'再点链接，<br>回到<span>原页。</span>',
-      copy:'从别处点开同一个链接，直接切回原标签。<br>原页移到最右边，阅读位置也还在。'},
+      copy:'从别处点开同一个链接，直接切回原标签。<br>阅读位置还在，已有标签组也留在原处。'},
     {key:'search',name:'跨窗口搜索',headline:'开了一百页，<br>只找<span>那一页。</span>',
       copy:'输入几个字，跨窗口搜索标题、网址和分组。<br>方向键选中，回车就能跳回去。'},
-    {key:'organize',name:'按网站分组',headline:'同一个站，<br>收成<span>一组。</span>',
-      copy:'把散落的同站页面放进 Chrome 标签组。<br>原来的分组留在原处，随时可以展开。'},
+    {key:'organize',name:'折叠标签组',headline:'点一下组名，<br>收起<span>整组。</span>',
+      copy:'在管理页建好组，点组名就能收起。<br>从栖页切到组内页面，分组自动展开。'},
     {key:'archive',name:'整组暂存与恢复',headline:'先收起来，<br>下次<span>接着看。</span>',
       copy:'把这一组网址暂存在本机，给标签栏腾个空。<br>再用到时，整组重新打开。'},
     {key:'sleep',name:'闲置标签休眠',headline:'标签留着，<br>内存<span>腾出来。</span>',
@@ -30,16 +34,21 @@
     button.onclick=()=>select(i)
     $('#steps').append(button)
     const link=document.createElement('a')
-    link.href='#showcase'
+    link.href='?demo='+s.key+'#showcase'
     link.className='watch'
     link.innerHTML='观看演示 '+icon('arrow')
     link.setAttribute('aria-label','观看'+s.name+'演示')
-    link.onclick=()=>{select(i);setPlay(true)}
-    document.querySelectorAll('.features article')[i].append(link)
+    link.onclick=e=>{
+      if(e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return
+      e.preventDefault()
+      select(i);setPlay(true)
+      demo.scrollIntoView({block:'center',behavior:reduced.matches?'instant':'smooth'})
+    }
+    document.querySelector('[data-demo="'+s.key+'"]').append(link)
     return button
   })
   function draw(){
-    const [svg,label]=renderFilm(index,elapsed/1000)
+    const [svg,label]=renderFilm(slides[index].key,elapsed/1000)
     if(svg!==painted){film.innerHTML=svg;painted=svg}
     if($('#line').textContent!==label)$('#line').textContent=label
     markers[index].style.setProperty('--fill',Math.min(1,elapsed/period))
@@ -110,6 +119,7 @@
   reduced.addEventListener('change',()=>{if(reduced.matches)setPlay(false)})
   new IntersectionObserver(([entry])=>{inView=entry.isIntersecting;schedule()},{threshold:0}).observe(demo)
   bar.hidden=false
-  change(0)
+  const initial=new URLSearchParams(location.search).get('demo')
+  change(Math.max(0,slides.findIndex(s=>s.key===initial)))
   setPlay(playing)
 })()
