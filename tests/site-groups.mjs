@@ -55,7 +55,7 @@ await join(first,[second.id])
 assert.equal(groups.length,0)
 await Promise.all([join(first),join(second)])
 assert.equal(groups.length,1)
-assert.equal(groups[0].title,'example.org')
+assert.equal(groups[0].title,'example')
 assert.equal(first.groupId,second.groupId)
 const third=make(3)
 tabs.push(third)
@@ -84,7 +84,15 @@ for(const [i,t] of links.entries()){
     async()=>new Set(links.slice(i+1).map(p=>p.id)),{inherited:10})
 }
 assert.ok(links.every(t=>t.groupId===11))
-assert.equal(groups[1].title,'video.example.org')
+assert.equal(groups[1].title,'video')
+groups[0].title='手工保留'
+groups[0].color='pink'
+const next=make(12)
+tabs.push(next)
+await join(next)
+assert.equal(next.groupId,10)
+assert.equal(groups[0].title,'手工保留')
+assert.equal(groups[0].color,'pink')
 assert.equal(first.groupId,10)
 delete globalThis.chrome
 console.log('Site groups, exact windows, thresholds, manual groups, stale tabs and undo passed')

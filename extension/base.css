@@ -34,6 +34,10 @@ kbd{font:12px/18px -apple-system,sans-serif;display:inline-block;min-width:20px;
 .favicon>*{grid-area:1/1}
 .favicon img{display:block;width:100%;height:100%;position:relative;object-fit:contain}
 .favicon:has(img) .ico{visibility:hidden}
+.siteIcons{display:inline-flex;align-items:center;flex:none}
+.siteIcons .favicon+.favicon{margin-left:-5px;border-radius:50%;box-shadow:0 0 0 2px var(--paper);background:var(--paper)}
+.siteCount{display:inline-flex;align-items:center;justify-content:center;flex:none;min-width:18px;padding:0 5px;
+  background:#edeae1;border-radius:5px;font-size:11px;font-weight:500;line-height:17px;color:#625f55}
 .cut{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 .title{color:var(--ink);font-weight:450}
 mark{background:#fbe9b8;color:#82371c;border-radius:3px}

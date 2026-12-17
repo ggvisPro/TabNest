@@ -45,6 +45,17 @@ export function favicon(t){
   const src=chrome.runtime.getURL('_favicon/?pageUrl='+encodeURIComponent(t.url)+'&size=32'+(t.favIconUrl?'&ready=1':''))
   return '<span class="favicon">'+icon('site',16)+'<img loading="lazy" alt="" src="'+esc(src)+'"></span>'
 }
+// A native group can span different sites. Prefer a loaded page for each
+// site's Chrome-cached favicon, never load an icon from a remote service.
+export function siteIcons(tabs){
+  const chosen=new Map()
+  for(const t of tabs){
+    const key=host(t.url)
+    if(!chosen.has(key)&&chosen.size>=3)continue
+    if(!chosen.has(key)||!chosen.get(key).favIconUrl&&t.favIconUrl)chosen.set(key,t)
+  }
+  return '<span class="siteIcons" aria-hidden="true">'+[...chosen.values()].map(favicon).join('')+'</span>'
+}
 // Escape both ordinary and matched text before inserting markup.
 export function marked(value,terms=[],context=0){
   if(!terms.length)return esc(value)

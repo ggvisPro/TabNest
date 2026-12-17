@@ -1,4 +1,5 @@
 import {defaults} from './core.js'
+import {describeTabs} from './group-labels.js'
 export const home = chrome.runtime.getURL('index.html')
 export const own = chrome.runtime.getURL('')
 export async function live() {
@@ -6,9 +7,10 @@ export async function live() {
     chrome.windows.getAll({populate:true,windowTypes:['normal']}), chrome.tabGroups.query({})
   ])
   const byId = new Map(groups.map(g=>[g.id,{title:g.title || '',color:g.color,shared:!!g.shared}]))
-  return windows.filter(w=>!w.incognito).flatMap(w=>w.tabs.filter(t=>
+  const tabs=windows.filter(w=>!w.incognito).flatMap(w=>w.tabs.filter(t=>
     !t.incognito && ![t.url,t.pendingUrl].some(u=>u?.startsWith(own))
   ).map(t=>({...t, url:t.url || t.pendingUrl || '', group:byId.get(t.groupId)})))
+  return describeTabs(tabs)
 }
 export async function state() {
   const data = await chrome.storage.local.get({settings:{},shelf:[],history:[]})

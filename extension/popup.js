@@ -2,7 +2,7 @@ import {live,focusTab,request,openCopy} from './browser.js'
 import {matches,keywords,recent,host,groupBy,defaults,safeReason,canReopen,web} from './core.js'
 import {previewCount,largeGroup,matchHint,nextCursor} from './quick-list.js'
 import {sitePlans,siteTargets} from './site-groups.js'
-import {$,esc,logo,icon,btn,favicon,marked,title,status} from './ui.js'
+import {$,esc,logo,icon,btn,favicon,siteIcons,marked,title,status} from './ui.js'
 
 const input=$('#query'),results=$('#results'),dialog=$('dialog')
 const panel=document.body.classList.contains('panel')
@@ -32,17 +32,27 @@ function sections(rows){
   for(const [key,items] of groupBy(rows,keyOf)){
     const first=items[0]
     let name=key,detail=''
-    if(mode==='window'){
+    if(mode==='site'){
+      name=first.siteName||key
+      if(name!==key&&terms.some(q=>key.includes(q)&&!name.toLowerCase().includes(q)))detail=key
+    }else if(mode==='window'){
       name=first.windowName
       items.sort((a,b)=>a.index-b.index)
     }else if(mode==='group'){
       name=key==='none'?'未分组':first.group?.title||'未命名组'
       if(key!=='none')detail=first.windowName
     }
-    list.push({key,name,detail,rows:items})
+    const domain=host(first.url)
+    const sameSite=mode==='site'||mode==='group'&&key!=='none'&&items.every(t=>host(t.url)===domain)
+    if(sameSite&&panel&&name!==domain&&!detail)detail=domain
+    list.push({key,name,detail,rows:items,sameSite})
   }
   if(mode==='window')list.sort((a,b)=>Number(b.key===win)-Number(a.key===win)||a.key-b.key)
-  if(mode==='site')list.sort((a,b)=>b.rows.length-a.rows.length)
+  if(mode==='site'){
+    const names=groupBy(list,g=>g.name)
+    for(const g of list)if(names.get(g.name).length>1)g.detail=g.key
+    list.sort((a,b)=>b.rows.length-a.rows.length)
+  }
   if(mode==='group')list.sort((a,b)=>Number(a.key==='none')-Number(b.key==='none'))
   return list
 }
@@ -66,15 +76,19 @@ function siteAction(g,i){
 }
 function groupHeader(g,i){
   if(g.key===undefined||single(g))return ''
-  if(panel)return '<div class="section cut">'+marked(g.name,terms)+'</div>'
+  const native=mode==='group'&&g.rows[0].group
+  const mark=mode==='site'||native?siteIcons(g.rows):icon(mode,15)
+  const hint=g.sameSite?host(g.rows[0].url):g.name
+  const groupLabel=mark+'<b class="cut">'+marked(g.name,terms,9)+'</b>'+
+    '<span class="qty siteCount">'+g.rows.length+'</span>'+(native?groupDot(g.rows[0]):'')+
+    (g.detail?'<small class="cut">'+marked(g.detail,terms)+'</small>':'')
+  if(panel)return '<div class="section" title="'+esc(hint)+'">'+groupLabel+'</div>'
   const closed=folded.has(g.key)
-  const mark=mode==='site'?favicon(g.rows[0]):mode==='group'&&g.rows[0].group?groupDot(g.rows[0]):icon(mode,15)
   const n=g.rows.filter(t=>!t.why).length
   const action=n ? btn('closeGroup','关闭「'+g.name+'」中可关闭的 '+n+' 页','',
     (input.value.trim()?'关闭匹配的 ':'关闭 ')+n+' 页','groupClose',i) : '<small class="protected">均受保护</small>'
-  return '<div class="section"><button class="fold" data-act="fold" data-val="'+i+'" aria-expanded="'+!closed+'" title="'+esc(g.name)+'">'+
-    icon(closed?'right':'down',15)+mark+'<b class="cut">'+marked(g.name,terms,9)+'</b><span class="qty">'+g.rows.length+'</span>'+
-    (g.detail?'<small>'+marked(g.detail,terms)+'</small>':'')+'</button>'+siteAction(g,i)+action+'</div>'
+  return '<div class="section"><button class="fold" data-act="fold" data-val="'+i+'" aria-expanded="'+!closed+'" title="'+esc(hint)+'">'+
+    icon(closed?'right':'down',15)+groupLabel+'</button>'+siteAction(g,i)+action+'</div>'
 }
 function recentStrip(){
   if(panel||mode==='recent'||terms.length||tabs.length<=3)return ''
@@ -89,17 +103,20 @@ function row(t,solo,groupIndex){
   const i=found.push(t)-1
   const here=t.windowId===win&&t.active
   const domain=host(t.url)
-  const nested=!panel&&mode==='site'&&!solo
+  const nested=groups[groupIndex].sameSite&&!solo
   const caption=t.title||domain
-  const meta=matchHint(t,terms,caption+(nested?' '+domain:''))||(solo&&caption!==domain?domain:'')
+  const site=(t.siteName||domain)+(solo&&groups[groupIndex].detail?' · '+domain:'')
+  const meta=matchHint(t,terms,caption+(nested?' '+groups[groupIndex].name+' '+(groups[groupIndex].detail||''):'')+(solo?' '+site:''))||
+    (solo?site:'')
   const knownWindow=mode==='window'||mode==='here'||t.windowId===win||mode==='group'&&t.groupId>=0
   const windowLabel=here?'当前页':knownWindow?'':t.windowName
+  const singleCount=solo?'<span class="siteCount">1</span>':''
   const display=panel?title(t,terms):'<span class="label">'+title(t,terms)+
-    (meta?'<small class="detail cut">'+marked(meta,terms,9)+'</small>':'')+'</span>'
+    (meta?'<small class="detail cut">'+marked(meta,terms,9)+singleCount+'</small>':'')+'</span>'
   const label=caption+(web(t.url)?'\n'+altClick:'')+'\n'+t.url
-  const page='<button class="result" data-i="'+i+'" aria-current="'+(here?'page':'false')+'" title="'+esc(label)+'">'+
+  const page='<button class="result'+(nested?' child':'')+'" data-i="'+i+'" aria-current="'+(here?'page':'false')+'" title="'+esc(label)+'">'+
     (nested?'':favicon(t))+display+status(t)+
-    (panel||mode!=='site'&&!meta&&caption!==domain?'<small class="cut">'+marked(meta||domain,terms,9)+'</small>':'')+
+    ((panel&&(!nested||meta))||(!panel&&!nested&&mode!=='site'&&!meta&&caption!==domain)?'<small class="cut">'+marked(meta||domain,terms,9)+singleCount+'</small>':'')+
     (windowLabel?'<em>'+esc(windowLabel)+'</em>':'')+icon('enter',14)+'</button>'
   if(panel)return page
   const control=t.why?'<span class="locked" title="'+esc(t.why)+' · 已保护" aria-label="'+esc(t.why)+' · 已保护">'+icon('shield',15)+'</span>':
@@ -252,7 +269,8 @@ function askGroup(g){
   review={rows,name:g.name,checkGroup:mode==='group'}
   const skipped=g.rows.length-rows.length
   const hidden=folded.has(g.key)?rows.length:preview(g)?g.rows.slice(previewCount).filter(t=>!t.why).length:0
-  $('#scope').textContent='将关闭「'+g.name+'」'+(g.detail?'（'+g.detail+'）':'')+
+  const detail=mode==='site'&&g.key!==g.name?g.key:g.detail
+  $('#scope').textContent='将关闭「'+g.name+'」'+(detail?'（'+detail+'）':'')+
     (terms.length?'中匹配「'+input.value.trim()+'」的 ':'中的 ')+rows.length+' 页。'+
     (hidden?'其中 '+hidden+' 页未展开。':'')+
     (skipped?'另有 '+skipped+' 个受保护页面会保留。':'')

@@ -83,7 +83,7 @@ export function matches(t, query) {
   if (!terms.length) return true
   let url = t.url || ''
   try { url += ' ' + decodeURI(url) } catch {}
-  const text = normalized([t.title,url,t.group?.title,t.windowName].join(' '))
+  const text = normalized([t.title,url,t.siteName,t.group?.title,t.windowName].join(' '))
   return terms.every(q=>text.includes(q))
 }
 export function age(t) {

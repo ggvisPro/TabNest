@@ -54,6 +54,8 @@ section{margin-bottom:24px}
 .fold{justify-content:flex-start;gap:9px;padding:0 6px 0 0;font-size:15px;min-width:0}
 .fold strong{font-weight:600}
 .fold small{font-size:13px;font-weight:400;color:var(--muted)}
+.fold small.siteCount{font-size:12px;line-height:19px;font-weight:500;color:#625f55}
+.fold small.cut{max-width:28vw;font-size:12px}
 .fold>.ico{color:var(--muted)}
 .currenttag,.tag{border-radius:4px;background:#ebf0e6;color:var(--sage);font-size:11px;padding:1px 6px;font-weight:500}
 .card{background:var(--white);border:1px solid var(--rule);border-radius:10px;overflow:hidden}

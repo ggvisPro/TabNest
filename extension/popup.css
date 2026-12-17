@@ -30,7 +30,15 @@ footer span{flex:1}footer kbd:nth-child(3){margin-left:10px}
 .panel .result[aria-current=page] em{color:var(--sage);font-weight:600}
 .panel .result.current:not(:hover){background:var(--hover)}
 .panel:has(#query:focus) .result.current{background:var(--tint)}
-.panel .section{font-size:12px;margin:12px 6px 4px;color:var(--muted);border-bottom:1px solid var(--rule);padding-bottom:4px}
+.panel .section{display:flex;align-items:center;gap:7px;font-size:12px;margin:12px 6px 4px;color:var(--muted);padding:2px 0}
+.panel .section b{color:#504a40;font-weight:600}
+.panel .section small,.quick .fold small{flex-shrink:2;max-width:125px}
+.panel .child{padding-left:32px}
+.panel .child small{left:32px}
+.panel .child:not(:has(small)){height:37px;align-items:center}
+.panel .child:not(:has(small)) em{position:static}
+.panel .child:before{content:"";position:absolute;left:14px;top:0;height:100%;border-left:1px solid #dedbcd}
+.panel .child:after{content:"";position:absolute;left:15px;top:50%;width:9px;border-top:1px solid #dedbcd}
 .panel .section:first-child{margin-top:0}
 @media(max-width:315px){.panel .logo i{display:none}}
 
@@ -82,7 +90,7 @@ footer span{flex:1}footer kbd:nth-child(3){margin-left:10px}
 .quick .fold .ico{color:#908b7d}
 .quick .fold small{color:var(--muted);font-size:11px}
 .quick .fold .favicon{width:15px;height:15px}
-.qty{background:#edeae1;border-radius:5px;font-size:11px;padding:0 5px;line-height:17px;color:#706b60}
+.result small .siteCount{font-size:10px;min-width:14px;line-height:14px;padding:0 4px;margin-left:5px}
 .groupClose,.protected{color:#7f7166;font-size:11px;gap:3px;padding:0 6px;min-height:24px}
 .protected{display:inline-flex;align-items:center;color:var(--muted)}
 .line{border-radius:5px;color:var(--muted);padding-right:4px}

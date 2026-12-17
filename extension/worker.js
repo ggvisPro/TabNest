@@ -1,7 +1,9 @@
 import {live, focusTab, home, state} from './browser.js'
 import {safeReason, analyze, colors, web, canReopen, groupBy, cleanImport} from './core.js'
 import {createWithoutReuse} from './new-tabs.js'
-import {groupSites,undoSiteGroups} from './site-groups.js'
+import {groupSites,undoSiteGroups,watchSiteGroups} from './site-groups.js'
+
+watchSiteGroups()
 
 async function dashboard(windowId) {
   const open = (await chrome.tabs.query({windowId})).find(t => t.url === home || t.pendingUrl === home)

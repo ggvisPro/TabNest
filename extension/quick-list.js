@@ -19,6 +19,7 @@ export function matchHint(tab,terms,visible){
     missing=rest
   }
   show(tab.group?.title,'标签组 · ')
+  show(tab.siteName,'网站 · ')
   show(tab.windowName)
   if(missing.length){
     const domain=host(tab.url)

@@ -1,6 +1,6 @@
 import {defaults,age,host,web,canReopen,matches,keywords,analyze,groupBy,recent,safeReason} from './core.js'
 import {live,state,focusTab,openCopy,request} from './browser.js'
-import {$,esc,icon,btn,logo,title,favicon,marked,status} from './ui.js'
+import {$,esc,icon,btn,logo,title,favicon,siteIcons,marked,status} from './ui.js'
 import {show,confirmAction,settingsForm,guide} from './modal.js'
 
 const search=$('#search')
@@ -92,7 +92,7 @@ function makeBlocks(rows){
   if(view==='duplicates') return [...groupBy(rows,t=>t.url)].map(([name,tabs])=>({key:name,name,mark:icon('copy'),tabs}))
   if(store.settings.layout==='recent') return [{key:'recent',name:'最近访问',mark:icon('time'),tabs:[...rows].sort(recent)}]
   if(store.settings.layout==='site') return [...groupBy(rows,t=>host(t.url))].sort((a,b)=>b[1].length-a[1].length)
-    .map(([name,tabs])=>({name,key:name,mark:icon('site'),tabs}))
+    .map(([key,tabs])=>({name:tabs[0].siteName||key,key,site:true,mark:siteIcons(tabs),tabs}))
   return [...groupBy(rows,t=>t.windowId)].map(([id,tabs])=>({key:id,name:label(id),current:isCurrent(id),mark:dot(id),tabs}))
 }
 function checkbox(data,name){
@@ -101,21 +101,23 @@ function checkbox(data,name){
 function block(b,i){
   const collapsed=fold.has(b.key),free=b.tabs.filter(available)
   const top='<div class="blockhead"><button class="fold" data-act="fold" data-val="'+i+'" aria-expanded="'+!collapsed+'">'+
-    icon(collapsed?'right':'down',15)+b.mark+'<strong class="cut" title="'+esc(b.name)+'">'+esc(b.name)+'</strong>'+
-    (b.current?'<span class="currenttag">当前</span>':'')+'<small>'+b.tabs.length+'</small></button>'+
+    icon(collapsed?'right':'down',15)+b.mark+'<strong class="cut" title="'+esc(b.site?b.key:b.name)+'">'+marked(b.name,terms)+'</strong>'+
+    (b.current?'<span class="currenttag">当前</span>':'')+'<small class="siteCount">'+b.tabs.length+'</small>'+
+    (b.site&&b.name!==b.key?'<small class="cut">'+marked(b.key,terms)+'</small>':'')+'</button>'+
     (free.length?'<div class="cluster sectionActions">'+btn('selectBlock','选中本组可操作的页面','','选中本组','minor',i)+btn('stashBlock','暂存此列表内可操作的标签页','stash','暂存','minor',i)+'</div>':'')+'</div>'
   return '<section>'+top+(collapsed?'':'<div class="card">'+b.tabs.map(row).join('')+'</div>')+'</section>'
 }
 function row(t){
   const why=safeReason(t,store.settings)||(protectedByView(t)?'保留这一份':'')
   const choice=why?'<span class="locked" title="'+esc(why)+' · 已保护">'+icon('shield',16)+'</span>':checkbox('data-id="'+t.id+'"','选择 '+t.title)
-  const group=t.group?'<span class="tag cut '+t.group.color+'">'+marked(t.group.title||'未命名组',terms)+'</span>':''
+  const bySite=store.settings.layout==='site'&&view!=='duplicates'
+  const group=t.group&&(!bySite||t.group.title!==t.siteName)?'<span class="tag cut '+t.group.color+'">'+marked(t.group.title||'未命名组',terms)+'</span>':''
   const tag=view==='duplicates' && report.keep.has(t.id)?'<span class="tag green">建议保留</span>':group
   const address=store.settings.layout==='window' && view!=='duplicates'?host(t.url):t.windowName
   const meta='<span class="domain cut">'+marked(address,terms,5)+'</span><span class="time">'+age(t)+'</span>'
   return '<div class="row" data-row="'+t.id+'"><label class="box">'+choice+'</label>'+
     '<button class="entry" data-act="go" data-val="'+t.id+'" title="'+esc((t.title||'')+'\n'+t.url+(why?'\n'+why:''))+'">'+
-    favicon(t)+title(t,terms)+status(t)+tag+meta+'</button>'+
+    (bySite?'':favicon(t))+title(t,terms)+status(t)+tag+meta+'</button>'+
     (why?'<span class="pad"></span>':btn('closeOne',canReopen(t.url)?'关闭并保留网址':'关闭此页，无法从栖页恢复','close','','x',t.id))+'</div>'
 }
 function savedBlock(b){

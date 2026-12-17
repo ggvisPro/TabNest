@@ -1,6 +1,7 @@
-import {defaults, host, protectedSite, recent, web} from './core.js'
+import {defaults, protectedSite, recent, web} from './core.js'
 import {focusTab, own} from './browser.js'
-import {autoJoinSite} from './site-groups.js'
+import {autoJoinSite,siteKey,siteTargets} from './site-groups.js'
+import {describeTabs} from './group-labels.js'
 
 // Only the first navigation of a newly created tab may trigger reuse.
 // Session storage survives service-worker restarts without storing any URLs.
@@ -35,9 +36,8 @@ async function placeLast(id,windowId,settings,expectedUrl){
   // Keep a reused tab within its site group. Never move a custom group.
   if(!expectedUrl||!settings.autoGroup)return
   const group=await chrome.tabGroups.get(t.groupId)
-  const members=list.filter(item=>item.groupId===t.groupId)
-  if(group.shared||group.title!==host(expectedUrl)||!members.length||
-     !members.every(item=>web(item.url)&&host(item.url)===group.title))return
+  const members=await describeTabs(list.filter(item=>item.groupId===t.groupId).map(item=>({...item,group})))
+  if(siteTargets(members).get(siteKey(t))!==t.groupId)return
   const last=members.at(-1)
   if(last.id!==id)await chrome.tabs.move(id,{index:last.index})
 }
