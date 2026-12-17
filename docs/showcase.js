@@ -1,4 +1,4 @@
-// The demos use only the fictional pages illustrated in preview.js.
+// The scenes only use preset examples, never the visitor's tabs.
 ;(()=>{
   const $=selector=>document.querySelector(selector)
   const demo=$('.demo'),film=$('#film'),bar=$('.transport'),player=$('#autoplay')
@@ -6,6 +6,10 @@
   const period=6800
   const icon=id=>'<svg aria-hidden="true"><use href="#'+id+'"/></svg>'
   const slides=[
+    {key:'smart-naming',name:'智能命名',headline:'域名太长？<br>只看<span>站名。</span>',
+      copy:'常用网站直接显示短名称。<br>遇到陌生网站，栖页会从多个标题里找站名。'},
+    {key:'brand-colors',name:'固定品牌色',headline:'看一眼颜色，<br>认出<span>网站。</span>',
+      copy:'YouTube 用红色，Google 文档用蓝色。<br>换个窗口再建组，还是熟悉的颜色。'},
     {key:'auto-group',name:'自动归组',headline:'同一个站，<br>自动<span>归组。</span>',
       copy:'在同一窗口打开同站第 2 页，自动建组。<br>再开新页，就排到组内最右边。'},
     {key:'one-click',name:'一键建组',headline:'散开的标签，<br><span>一键</span>建组。',

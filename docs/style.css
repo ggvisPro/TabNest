@@ -36,8 +36,13 @@ h1 span{color:var(--red)}
 [hidden]{display:none!important}
 .features{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));row-gap:48px;padding-block:78px 88px}
 .features article{display:flex;align-items:flex-start;flex-direction:column;padding:0 10%;border-right:1px solid var(--line)}
-.features article:nth-child(4n+1){padding-left:0}
-.features article:nth-child(4n){padding-right:0;border-right:0}
+.features article:first-child,.features article:nth-child(4n+3){padding-left:0}
+.features article:nth-child(4n+2){padding-right:0;border-right:0}
+@media(min-width:1051px){
+  .features article:nth-child(-n+2){grid-column:span 2;display:grid;grid-template-columns:62px 1fr;grid-template-rows:auto 1fr auto}
+  .features article:nth-child(-n+2)>svg{grid-row:1/4}
+  .features article:nth-child(-n+2) h2{margin-top:4px}
+}
 .features article:nth-child(-n+2) h2:after{content:"新";display:inline-block;vertical-align:4px;margin-left:9px;border-radius:4px;color:#416046;background:#e6ecdd;padding:3px 6px;font:600 11px/1.2 -apple-system,sans-serif}
 .features svg{width:44px;height:40px;stroke:var(--red);stroke-width:1.8}
 .features h2{font-size:clamp(20px,1.9vw,27px);margin:19px 0 14px}

@@ -5,12 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#faf6ec">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath fill='%23ac492a' d='M2 39q15-1 24-22C35 0 55 6 56 20l7 4-8 3C51 46 39 55 23 51L6 58l7-12Z'/%3E%3Cpath fill='%23fcf4e0' d='M10 40q20-3 26-20 9 23-26 20Z'/%3E%3Ccircle cx='47' cy='18' r='3' fill='white'/%3E%3C/svg%3E">
-  <title>栖页 TabNest · Chrome 标签页自动归组与智能去重</title>
-  <meta name="description" content="栖页 v1.4.0 自动将同站新页归入 Chrome 标签组，快速搜索中也能一键建组。观看自动归组、智能去重、链接复用、跨窗口搜索等八段动画，下载桌面版 Chrome 扩展。">
-  <link rel="stylesheet" href="style.css?v=1.4.0">
+  <title>栖页 TabNest · Chrome 标签组智能命名、自动归组与去重</title>
+  <meta name="description" content="栖页 v1.5.0 自动为 Chrome 标签组取短名称、配品牌色。按网站查看图标和标签数量，快速找到需要的页面。观看智能命名、固定品牌色、自动归组与智能去重等十段动画，下载桌面版 Chrome 扩展。">
+  <link rel="stylesheet" href="style.css?v=1.5.0">
   <script defer src="landscape.js"></script>
-  <script defer src="preview.js?v=1.4.0"></script>
-  <script defer src="showcase.js?v=1.4.0"></script>
+  <script defer src="preview.js?v=1.5.0"></script>
+  <script defer src="showcase.js?v=1.5.0"></script>
 </head>
 <body id="top">
   <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -46,22 +46,22 @@
       <canvas id="land" aria-hidden="true"></canvas>
       <div class="wrap stage">
         <div class="intro">
-          <div class="eyebrow"><svg><use href="#chrome"/></svg> Chrome 扩展 <i></i> <span id="topic">自动归组</span></div>
+          <div class="eyebrow"><svg><use href="#chrome"/></svg> Chrome 扩展 <i></i> <span id="topic">智能命名</span></div>
           <div id="story" aria-live="off">
-            <h1>同一个站，<br>自动<span>归组。</span></h1>
-            <p>在同一窗口打开同站第 2 页，自动建组。<br>再开新页，就排到组内最右边。</p>
+            <h1>域名太长？<br>只看<span>站名。</span></h1>
+            <p>常用网站直接显示短名称。<br>遇到陌生网站，栖页会从多个标题里找站名。</p>
           </div>
           <div class="buttons">
-            <a class="primary" href="https://github.com/ggvisPro/TabNest/releases/download/v1.4.0/TabNest-1.4.0.zip"><svg><use href="#download"/></svg>下载栖页 <span>ZIP</span></a>
+            <a class="primary" href="https://github.com/ggvisPro/TabNest/releases/download/v1.5.0/TabNest-1.5.0.zip"><svg><use href="#download"/></svg>下载栖页 <span>ZIP</span></a>
             <a class="guide" href="#install">如何安装 <svg><use href="#down"/></svg></a>
           </div>
-          <div class="fine"><a href="https://github.com/ggvisPro/TabNest/releases/tag/v1.4.0">v1.4.0 更新说明</a>　·　桌面版 Chrome 121+　·　本地运行</div>
+          <div class="fine"><a href="https://github.com/ggvisPro/TabNest/releases/tag/v1.5.0">v1.5.0 更新说明</a>　·　桌面版 Chrome 121+　·　本地运行</div>
         </div>
         <section class="demo" aria-label="栖页功能动画">
           <div id="film" aria-hidden="true"></div>
-          <div class="caption"><span>功能演示</span><b id="line">手记和地图各开了一页</b></div>
+          <div class="caption"><span>功能演示</span><b id="line">两篇手记，组名是一长串域名</b></div>
           <div class="transport" role="group" aria-label="切换功能演示" hidden>
-            <span id="number">01 / 08</span>
+            <span id="number">01 / 10</span>
             <div id="steps"></div>
             <button id="previous" aria-label="上一个功能" title="上一个功能"><svg><use href="#prev"/></svg></button>
             <button id="autoplay" aria-label="暂停播放" title="暂停播放"><svg><use href="#pause"/></svg></button>
@@ -72,6 +72,10 @@
       </div>
     </div>
     <section class="wrap features" id="features" aria-label="主要功能">
+      <article data-demo="smart-naming"><svg viewBox="0 0 52 44"><path d="M33 8H8a4 4 0 0 0-4 4v22a4 4 0 0 0 4 4h34a4 4 0 0 0 4-4V21M13 21v-4h14v4m-7-4v14m-4 0h8M41 2q0 10 9 10-9 0-9 9 0-9-9-9 9 0 9-10Z"/></svg>
+      <h2>智能命名</h2><p>标签组自动用简短的站名。打开快速搜索，还能看到网站图标和标签数量，输入完整域名也能搜到。</p></article>
+      <article data-demo="brand-colors"><svg viewBox="0 0 52 44"><rect x="3" y="5" width="46" height="34" rx="5"/><path d="M3 14h46M9 10h1m4 0h1"/><g stroke="none"><rect x="9" y="21" width="10" height="11" rx="3" fill="#bf4539"/><rect x="21" y="21" width="10" height="11" rx="3" fill="#3464ae"/><rect x="33" y="21" width="10" height="11" rx="3" fill="#33815b"/></g></svg>
+      <h2>固定品牌色</h2><p>同一网站在不同窗口建组，配色保持一致。你在 Chrome 里手动改过的组名和颜色，栖页会保留。</p></article>
       <article data-demo="auto-group"><svg viewBox="0 0 52 44"><rect x="4" y="11" width="30" height="25" rx="4"/><path d="M4 19h30M17 11v8M10 42h28q4 0 4-4V23M40 2q0 9 9 9-9 0-9 9 0-9-9-9 9 0 9-9Z"/></svg>
       <h2>自动归组</h2><p>在同一窗口打开同站第 2 页，栖页会在 Chrome 顶部建组。新标签自动加入对应的网站组。</p></article>
       <article data-demo="one-click"><svg viewBox="0 0 52 44"><path d="M4 9q0-3 3-3h13l5 5h18q3 0 3 3v13M4 9v23q0 3 3 3h14M4 16h42M26 22l3 19 5-6 5 6 4-3-5-6 8-2Z"/></svg>
@@ -91,11 +95,11 @@
     </section>
     <section class="install" id="install">
       <div class="wrap installGrid">
-        <div><div class="eyebrow">安装指南　/　v1.4.0</div><h2>三步，安个家。</h2>
+        <div><div class="eyebrow">安装指南　/　v1.5.0</div><h2>三步，安个家。</h2>
         <p>适用于桌面版 Chrome 121 及以上</p>
-        <a class="primary" href="https://github.com/ggvisPro/TabNest/releases/download/v1.4.0/TabNest-1.4.0.zip"><svg><use href="#download"/></svg>下载安装包 <span>ZIP</span></a></div>
+        <a class="primary" href="https://github.com/ggvisPro/TabNest/releases/download/v1.5.0/TabNest-1.5.0.zip"><svg><use href="#download"/></svg>下载安装包 <span>ZIP</span></a></div>
         <ol>
-          <li><h3>下载并解压</h3><p>解压 TabNest-1.4.0.zip，将 TabNest 文件夹放在固定位置，安装后也要保留。</p></li>
+          <li><h3>下载并解压</h3><p>解压 TabNest-1.5.0.zip，将 TabNest 文件夹放在固定位置，安装后也要保留。</p></li>
           <li><h3>打开 Chrome 扩展程序页</h3><p>在地址栏输入 <button id="copy" title="复制地址"><code>chrome://extensions/</code> <span>复制</span></button> 并开启开发者模式。</p></li>
           <li><h3>加载未打包的扩展程序</h3><p>选择包含 manifest.json 的文件夹，把小鸟固定到工具栏。</p></li>
         </ol>
@@ -104,10 +108,11 @@
     <section id="faq" class="wrap faq">
       <h2>常见问题</h2>
       <div>
-        <details><summary>什么时候会自动归组？</summary><p>默认从同一窗口、同一主机名的第 2 页开始。已有同名网站组时，新页直接加入。重复链接先复用，不同窗口各自整理。可以在「偏好设置」改成从第 1 页或第 3 页开始，也可关闭自动归组。</p></details>
+        <details><summary>站名和品牌色是怎么选的？</summary><p>常用网站有固定短名称，配色取自 Chrome 标签组色板。其他网站会从不同页面的标题中寻找共同的站名，找不到时使用精简域名，并按主机名固定配色。你可以在 Chrome 里改名或换色。栖页仍按完整主机名归组，名字相同也不会把不同网站混到一起。</p></details>
+        <details><summary>什么时候会自动归组？</summary><p>默认从同一窗口、同一主机名的第 2 页开始。已有对应的网站组时，新页直接加入。重复链接先复用，不同窗口各自整理。可以在「偏好设置」改成从第 1 页或第 3 页开始，也可关闭自动归组。</p></details>
         <details><summary>怎样整理之前打开的页面？</summary><p>按 ⌥ ⇧ K 或 Alt + Shift + K 打开快速搜索，点「一键建组」。同一窗口内至少两页同站网页就能成组。也可点网站旁的「建组」单独整理。搜索后只处理匹配的页面，操作后可点「撤销入组」。</p></details>
         <details><summary>哪些标签页会被保留？</summary><p>自动归组只处理普通网页，跳过固定页、分屏页和保护网站，保留手动分组。当前页可以入组，批量关闭仍会跳过各窗口的当前页和正在加载的页面。听音乐或开会时，建议先固定对应标签，避免中断播放。</p></details>
-        <details><summary>我的浏览记录会被上传吗？</summary><p>栖页在本机处理标题、网址、分组和导航事件，不向开发者上传标签记录。暂存架导出的备份会跳过本地文件和 Chrome 内部页，但会保留普通网页的完整网址，请妥善保管。首页动画只使用虚构标签。</p></details>
+        <details><summary>我的浏览记录会被上传吗？</summary><p>栖页在本机处理标签标题、网址、分组和导航事件，不读取 Chrome 浏览历史，也不上传标签记录。暂存架导出的备份会跳过本地文件和 Chrome 内部页，但会保留普通网页的完整网址，请妥善保管。首页动画使用预先编写的示例。</p></details>
         <details><summary>怎样同时打开两份相同的页面？</summary><p>点「另开当前页」，或在搜索结果中按 ⌥ + 回车（Windows 和 Linux 为 Alt + Enter），只跳过这一次自动复用。想长期保留副本，可将网站加入保护列表。</p></details>
         <details><summary>关掉的页面能找回来吗？</summary><p>用栖页关闭后可以立即撤销，也可以在「关闭记录」中找回最近 20 批网址。常用 Chrome 页面和本地文件也能重新打开。部分特殊地址、已移动的文件或未提交的草稿可能无法恢复，重要内容请先保存。</p></details>
         <details><summary>Windows 和 Linux 的快捷键是什么？</summary><p>按 Alt + Shift + K 快速搜索，按 Alt + Shift + J 进入管理页。可在 chrome://extensions/shortcuts 修改。</p></details>

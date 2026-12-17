@@ -1,18 +1,18 @@
 # 栖页 · TabNest
 
-[功能演示](https://ggvispro.github.io/TabNest/)　·　[下载 v1.4.0](https://github.com/ggvisPro/TabNest/releases/download/v1.4.0/TabNest-1.4.0.zip)　·　[安装指南](https://ggvispro.github.io/TabNest/#install)　·　[反馈问题](https://github.com/ggvisPro/TabNest/issues)
+[功能演示](https://ggvispro.github.io/TabNest/)　·　[下载 v1.5.0](https://github.com/ggvisPro/TabNest/releases/download/v1.5.0/TabNest-1.5.0.zip)　·　[安装指南](https://ggvispro.github.io/TabNest/#install)　·　[反馈问题](https://github.com/ggvisPro/TabNest/issues)
 
 在几十个 Chrome 标签页中找到刚才那份文档，按几下键就能切回去。再次从外部打开相同链接时，栖页会尽量复用原来的标签，保留你正在看的位置。
 
 适用于桌面版 Chrome 121 及以上。中文界面，无需账号，无需构建。
 
-**[v1.4.0 更新说明](https://github.com/ggvisPro/TabNest/releases/tag/v1.4.0)**　新开的同站网页自动加入 Chrome 顶部标签组。已经开了很多页时，也可以在快速搜索里一键整理。支持只处理匹配项和撤销入组，无新增权限。
+**[v1.5.0 更新说明](https://github.com/ggvisPro/TabNest/releases/tag/v1.5.0)**　Chrome 顶部标签组自动显示简短的站名和固定品牌色。打开快速搜索，网站图标旁会标出标签数量。你也可以手动改组名、换颜色。同站新页仍能加入原组。无新增权限。
 
-[观看自动归组动画](https://ggvispro.github.io/TabNest/?demo=auto-group)　·　[观看一键建组动画](https://ggvispro.github.io/TabNest/?demo=one-click)
+[智能命名动画](https://ggvispro.github.io/TabNest/?demo=smart-naming)　·　[固定品牌色动画](https://ggvispro.github.io/TabNest/?demo=brand-colors)　·　[自动归组动画](https://ggvispro.github.io/TabNest/?demo=auto-group)　·　[一键建组动画](https://ggvispro.github.io/TabNest/?demo=one-click)
 
 ## 安装试用
 
-1. 下载 [TabNest-1.4.0.zip](https://github.com/ggvisPro/TabNest/releases/download/v1.4.0/TabNest-1.4.0.zip)，解压到可以长期保留的位置。GitHub 自动生成的 Source code 压缩包缺少图标和插画，请使用发布附件。
+1. 下载 [TabNest-1.5.0.zip](https://github.com/ggvisPro/TabNest/releases/download/v1.5.0/TabNest-1.5.0.zip)，解压到可以长期保留的位置。GitHub 自动生成的 Source code 压缩包缺少图标和插画，请使用发布附件。
 2. 在 Chrome 地址栏输入 `chrome://extensions/`，打开右上角的「开发者模式」。
 3. 点击「加载未打包的扩展程序」或「加载已解压的扩展程序」，选择直接包含 `manifest.json` 的 `TabNest` 文件夹。
 4. 在 Chrome 的扩展菜单固定栖页。点击小鸟图标或按下快捷键即可开始。
@@ -31,6 +31,7 @@
 
 ## 默认行为和例外
 
+- 常用网站有固定短名称和配色。其他网站会从多个不同页面的标题中识别站名，证据不足时使用精简域名，颜色由主机名决定。Chrome 顶部默认不加 Emoji。快速搜索、侧栏和管理页的「按网站」列表显示网站图标与标签数量。
 - 普通 HTTP 和 HTTPS 网页优先复用完整网址相同的标签。保留的新页按主机名归入同一窗口的 Chrome 标签组，默认从第 2 页开始建组，可改为第 1 页或第 3 页。固定页、分屏页和保护网站会跳过。已有手工分组会保留。
 - 未分组的新标签靠窗口最右侧，已有网站组中的新页靠组内最右侧。后台打开时不会主动抢走焦点。自动复用、归组和靠右打开可以独立关闭。
 - 查询参数或锚点不同会保留两页。表单提交、重定向等情况会跳过自动复用。浏览器可能先打开短暂的新页并发出请求。
@@ -41,21 +42,21 @@
 
 ## 隐私和权限
 
-栖页在本机处理普通窗口的标签标题、网址、最近访问时间、站点图标、窗口和分组状态、导航事件。它使用这些信息完成搜索、复用、分组和恢复。扩展不读取网页正文，不上传标签记录，不统计个人使用情况。
+栖页在本机处理普通窗口的标签标题、网址、最近访问时间、站点图标、窗口和分组状态、导航事件。它使用这些信息完成搜索、复用、分组和恢复。扩展不读取网页正文或 Chrome 浏览历史，不上传标签记录，不统计个人使用情况。
 
 偏好、暂存和最近 20 批手动关闭记录存储在本机。暂存架导出的 JSON 只包含普通网页，跳过本地文件和 Chrome 内部页。备份中可能含有完整网址和私人参数，请妥善保管。打开页面或恢复网址时，Chrome 仍会正常访问相应网站。
 
 ## 本地开发
 
-源码版 v1.5.0 为 Chrome 顶部标签组自动选择简短站名和固定配色，允许手动改名、换色。快速搜索、侧栏和管理页按网站展示图标与标签数。识别规则在本机运行，无需浏览历史权限。通用版的 `extension/site-preset.js` 保持为空，个人网站别名仅在本地安装目录配置。
+通用版的 `extension/site-preset.js` 只导出空对象。请把个人网站别名留在本地安装目录。测试会检查通用版没有预设个人别名。
 
 直接安装请使用上方发布附件。仓库的 `extension/` 保存扩展源码，`docs/` 是产品站点。图标和插画随 Release 单独提供。若要修改源码，先下载对应的发布附件，在仓库根目录运行以下命令。脚本会核对安装包的 SHA-256，仅提取所需的六个静态资源。接着在 Chrome 中加载 `extension/`。
 
 ```sh
-python3 tools/assets.py /path/to/TabNest-1.4.0.zip
+python3 tools/assets.py /path/to/TabNest-1.5.0.zip
 ```
 
-使用 Node.js 运行 `npm test` 可检查搜索、列表选择、网站分组和标签保护规则，无需安装 npm 依赖。
+使用 Node.js 运行 `npm test` 可检查站名识别、配色、搜索、列表选择、网站分组和标签保护规则，无需安装 npm 依赖。
 
 [完整使用说明与权限说明](extension/使用说明.md)
 

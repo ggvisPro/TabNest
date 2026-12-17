@@ -81,6 +81,88 @@ const renderFilm=(()=>{
       text(labelWidth/2,30,name,12,'#fff',600,'middle')+
       rect(0,40,width*p,3,color,1.5),p)
   }
+  // A pair of titles supplies the shared site name. The native label and
+  // the search heading contract together, leaving room for the next page.
+  function smartNaming(t){
+    const domain='journal.travel.example',name='山野手记'
+    const pick=ramp(t,1.94,2.73),shrink=ramp(t,2.14,3.12)
+    const add=ramp(t,4.18,4.91),enter=ramp(t,4.75,5.23),count=enter>.25?3:2
+    const old=1-ramp(t,2.06,2.43),fresh=ramp(t,2.42,2.91)
+    const pages=['京都的古书店','鸭川边的黄昏','清晨的岚山路']
+    const mark=(x,y,size)=>group(x,y,rect(0,0,28,28,green,7)+circle(18,8,3,'#f3c78e')+
+      path('M3 21 11 9 16 17 20 13 25 21Z','none',0,'#fffdf4'),1,size/28)
+    const label=mix(165,76,shrink),left=70+label,w=(513-left)/(2+add)
+    const band=rect(62,13,label,25,green,6)+rect(62,40,449,3,green,1.5)+
+      group(0,-5*(1-old),text(62+label/2,30,domain,13,'white',600,'middle'),old)+
+      group(0,5*(1-fresh),text(62+label/2,30,name,14,'white',600,'middle'),fresh)
+    const tabs=pages.map((title,i)=>{
+      const active=i===(count===3?2:0)
+      return group(i===2?513-w:left+i*w,i===2?8*(1-enter):0,rect(0,10,w-4,30,active?'#fffefa':'#dfe9d9',6)+
+        mark(7,17,16)+text(29,30,title,13,active?ink:muted)+path('M'+(w-21)+' 21l7 7m0-7-7 7','#9e978a',1.2),i===2?enter:1)
+    }).join('')
+    const head=path('M17 33l5 5 5-5',muted,2)+mark(39,20,28)+
+      group(0,-7*(1-old),text(79,41,domain,19,ink,650),old)+
+      group(0,5*(1-fresh),text(79,41,name,21,ink,650),fresh)+
+      badge(mix(294,175,shrink),22,String(count),'#ebe7dc',muted,27)+
+      group(10*(1-fresh),0,text(213,40,domain,14,muted),fresh)+
+      circle(392,34,5,green)+text(407,39,'已入组',14,green)+line(21,64,438)
+    const rows=pages.map((title,i)=>{
+      const a=i===2?enter:1,p=ramp(t,.55+i*.48,1.25+i*.48)*(1-ramp(t,3.22,3.85))
+      return group(23*(1-a),91+42*i,
+        path('M53 0h14','#d3caba')+rect(73,-18,377,36,i===2?'#eaf1e4':'#f7f3e9',6)+
+        text(88,6,title,17)+circle(199,0,1.6,muted)+
+        rect(208,-14,82*p,29,'#d2e5bc',5)+text(215,6,name,17,p>.5?green:muted,550)+
+        group(0,0,check(424,0),i===2?add:ramp(t,1.62+i*.2,2.04+i*.2)),a)
+    }).join('')
+    const flight=group(250-129*pick,112-78*pick,badge(-47,-16,name,green,'white',94),
+      Math.sin(Math.PI*pick))
+    const card=group(30,198-28*add,overlay(0,0,480,176+42*add)+head+
+      path('M53 72V'+(133+42*add),'#d3caba')+rows+flight)
+    return [chrome(band+tabs,domain+(count===3?'/arashiyama':'/kyoto'))+
+      group(0,85,drawing)+rect(0,239,540,175,'#f6f1e6')+card,
+      t<.82?'两篇手记，组名是一长串域名':t<2.74?'两个标题里都有「山野手记」':
+      t<4.78?'组名缩成四个字，标签栏腾出空间':'新页加入，图标旁的数量变成 3']
+  }
+  // Reorder the same three sites in another window. Colours are bound to
+  // each site, independent of its position or the current document title.
+  function brandColors(t){
+    const brands=[
+      {name:'YouTube',host:'youtube.com',color:'#bc3932',bg:'#fbe7df',titles:['京都散步影像','清晨的竹林'],
+        logo:rect(0,4,32,24,'#e52b25',7)+path('M13 10 23 16 13 22Z','none',0,'white')},
+      {name:'Google 文档',host:'docs.google.com',color:'#3165b4',bg:'#e3edfc',titles:['三天旅行计划','周末出行清单'],
+        logo:path('M5 3Q5 1 7 1H20L28 9V29Q28 31 26 31H7Q5 31 5 29Z','none',0,'#4385ec')+
+          path('M20 1V9H28Z','none',0,'#b9d2fd')+path('M11 15h11m-11 5h11m-11 5h7','white',1.7)},
+      {name:'Spotify',host:'open.spotify.com',color:'#287753',bg:'#e1f0e5',titles:['午后的咖啡馆','旅途中的音乐'],
+        logo:circle(16,16,16,'#32ce70')+path('M6 11q11-3 21 2M7 16q10-3 18 2M9 21q7-2 14 1','#153323',2.6)}
+    ]
+    const windowView=(order,second)=>{
+      const elapsed=second?t-3.66:t
+      let top='',rows=''
+      order.forEach((id,i)=>{
+        const b=brands[id],p=ramp(elapsed,.14+i*.53,.86+i*.53)
+        const w=id===1?96:80
+        const mark=(x,y,size)=>group(x,y,b.logo,1,size/32)
+        top+=group(62+i*151,0,rect(0,13,w,25,'#89867d',6)+
+          group(0,0,rect(0,13,w,25,b.color,6),p)+text(w/2,30,b.name,13,'white',600,'middle')+
+          rect(w+4,10,141-w,30,i===0?'#fffefa':'#f3eee6',6)+mark((w+129)/2,16,18)+
+          rect(0,40,145*p,3,b.color,1.5))
+        rows+=group(55,207+59*i,rect(0,0,430,52,'#f6f2e9',8)+rect(0,0,430*p,52,b.bg,8)+
+          mark(14,11,30)+text(60,22,b.titles[Number(second)],16,ink,600)+
+          text(60,41,b.host,13,muted)+
+          group(9*(1-p),0,rect(299,9,116,34,b.color,7)+text(357,32,b.name,16,'white',600,'middle'),p))
+      })
+      const header=text(56,186,'Chrome 标签组',20,ink,700,'start',serif)+
+        group(366,163,[0,1].map(i=>rect(i*60,0,59,28,i===Number(second)?'#e4eadc':'#f5f2e9',5)+
+          text(i*60+29,19,'窗口 '+(i+1),13,i===Number(second)?green:muted,550,'middle')).join(''))
+      return chrome(top,brands[order[0]].host)+group(0,85,drawing)+
+        rect(0,239,540,175,'#f6f1e6')+overlay(33,144,474,252)+header+rows
+    }
+    const shift=ramp(t,2.94,3.79)
+    return [(shift<1?group(-540*shift,0,windowView([0,1,2],false)):'')+
+      (shift>0?group(540*(1-shift),0,windowView([2,0,1],true)):''),
+      t<1.16?'YouTube 用红色，文档用蓝色':t<3?'Spotify 的标签组是绿色':
+      t<4.75?'换个窗口，网站顺序变了':'同一网站，换个窗口也同色']
+  }
   function autoGroup(t){
     const second=ramp(t,.86,1.54),pair=ramp(t,2.12,3.18)
     const third=ramp(t,3.92,4.62),join=ramp(t,4.83,5.55)
@@ -95,7 +177,7 @@ const renderFilm=(()=>{
       tab(note,start,w,t<1.17,1,-7*swap,false,pair>.4)+
       tab(cafe,cafeX,w,t>=1.17&&t<4.24,second,9*(1-second),false,pair>.4)+
       tab(book,start+2*w,w,true,third,10*(1-third),false,join>.45)+
-      tabBand(groupX,513-groupX-w*third*(1-join),notesSite,green,ramp(t,3,3.42))
+      tabBand(groupX,513-groupX-w*third*(1-join),'手记',green,ramp(t,3,3.42))
     const url=notesSite+(t<1.17?'/kyoto':t<4.24?'/cafe':'/books')
     const card=(item,href,x,y,grouped,fresh,alpha=1)=>{
       const rowColor=fresh>.1?'#fbebdc':grouped>.4?'#f0f6eb':'#f6f2e9'
@@ -129,7 +211,7 @@ const renderFilm=(()=>{
       const x=mix(62+112.5*i,(order<2?163:391)+60*(order%2),move)
       return tab(item,x,mix(112.5,60,move),i===0,1,
         (i===1?11:i===2?-11:0)*Math.sin(Math.PI*move),false,false)
-    }).join('')+tabBand(62,220,notesSite,green,settle,96)+tabBand(290,220,atlasSite,blue,settle,96)
+    }).join('')+tabBand(62,220,'手记',green,settle,96)+tabBand(290,220,'地图',blue,settle,96)
     const site=(y,domain,a,b,color)=>{
       const done=settle>.45
       return group(56,y,rect(0,0,427,29,done?(color===green?'#e8f0df':'#e5eef3'):'#f5f1e7',5)+
@@ -148,7 +230,7 @@ const renderFilm=(()=>{
       group(367+press*2,133+press,rect(0,0,116-4*press,32-2*press,settle>.5?'#edece5':'#e1ecd9',6)+
         path('M13 10h6l3 3h8v10H13ZM19 18h6m-3-3v6',green,1.3)+
         text(39,21,'一键建组',15,green,650))+
-      site(176,notesSite,note,cafe,green)+site(263,atlasSite,map,river,blue)+
+      site(176,'手记',note,cafe,green)+site(263,'地图',map,river,blue)+
       line(56,350,427)+
       (settle>.42?group(55,357,rect(0,0,429,36,'#eaf0e2',6)+check(22,18)+
         text(44,24,'已将 4 页归入 2 个标签组',15,green,550)+
@@ -221,7 +303,7 @@ const renderFilm=(()=>{
       const x=mix(62+i*90,168+ids[i]*69,p)
       return tab(item,mix(x,ids[i]<3?88:168+(ids[i]-3)*172,s),mix(90-21*p,172,s),item===map,
         same?1-s:1,(same?-1:1)*10*Math.sin(Math.PI*p),false,same&&p>0)
-    }).join('')+tabBand(62,310-209*s,notesSite,green,ramp(t,3.47,3.76))
+    }).join('')+tabBand(62,310-209*s,'手记',green,ramp(t,3.47,3.76))
     const board=overlay(43,104,454,290)+text(66,138,'按网站分组',21,ink,700,'start',serif)+
       text(473,137,'当前窗口',13,muted,500,'end')+
       [note,map,cafe,photo,book].map((item,i)=>{
@@ -286,7 +368,8 @@ const renderFilm=(()=>{
     circle(100,337,8,green)+circle(438,232,10,rust)+
     overlay(46,111,211,49)+text(61,142,'城市地图 · 京都散步路线',15)+
     badge(378,190,'目的地','#fffdf6',rust)
-  const renderers={'auto-group':autoGroup,'one-click':oneClick,duplicates,reuse,search,organize,archive,sleep}
+  const renderers={'smart-naming':smartNaming,'brand-colors':brandColors,
+    'auto-group':autoGroup,'one-click':oneClick,duplicates,reuse,search,organize,archive,sleep}
   return (key,seconds)=>{
     const [content,label]=renderers[key](seconds)
     return ['<svg viewBox="0 0 540 414" stroke-linecap="round" stroke-linejoin="round" xmlns="http://www.w3.org/2000/svg">'+content+'</svg>',label]
