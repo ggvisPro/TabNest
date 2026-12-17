@@ -6,7 +6,7 @@ import {focusTab, own} from './browser.js'
 const session = chrome.storage.session
 const key = id => 'newTab:' + id
 const pending = new Set()
-const restored = new Set()
+const intentional = new Set()
 const creating = new Set()
 const wait = ms => new Promise(resolve => setTimeout(resolve,ms))
 const blank = url => !url || /^(about:blank|chrome:\/\/(newtab|new-tab-page|new-tab-page-third-party)\/?)([?#].*)?$/.test(url)
@@ -32,10 +32,11 @@ async function placeLast(id,windowId,settings,expectedUrl){
   if(!protectedSite(t.pendingUrl||t.url,settings))await chrome.tabs.move(id,{index:-1})
 }
 
-// onCreated may arrive before the API promise returns the new ID.
-export async function createForRestore(create) {
+// Skip automatic rules only for the exact tab created by a restore or an
+// explicit copy. onCreated can precede the resolution of the create call.
+export async function createWithoutReuse(create) {
   const task=create().then(tab=>{
-    restored.add(tab.id)
+    intentional.add(tab.id)
     return tab
   })
   creating.add(task)
@@ -62,7 +63,7 @@ chrome.tabs.onCreated.addListener(tab=>{
   enqueue(async()=>{
     try {
       await settled
-      if(restored.delete(id)||startup||!normal(tab)) return
+      if(intentional.delete(id)||startup||!normal(tab)) return
       const [settings,w]=await Promise.all([prefs(),chrome.windows.get(tab.windowId)])
       if(w.type!=='normal'||w.incognito||(!settings.reuse&&!settings.rightmost))return
       const current=await chrome.tabs.get(id)

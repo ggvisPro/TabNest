@@ -25,3 +25,6 @@ export async function request(type, args={}) {
   if (res?.error) throw Error(res.error)
   return res?.value
 }
+export function openCopy(t,windowId) {
+  return request('copy',{id:t.id,url:t.url,windowId})
+}

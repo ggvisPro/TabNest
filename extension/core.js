@@ -74,12 +74,17 @@ export function analyze(tabs, settings, now = Date.now()) {
   }
   return {duplicates, extra, idle, groups, keep}
 }
+export const normalized = text => text.normalize('NFKC').toLowerCase()
+export function keywords(query) {
+  return [...new Set(normalized(query).trim().split(/\s+/).filter(Boolean))].sort((a,b)=>b.length-a.length)
+}
 export function matches(t, query) {
-  if (!query.trim()) return true
+  const terms=Array.isArray(query)?query:keywords(query)
+  if (!terms.length) return true
   let url = t.url || ''
   try { url += ' ' + decodeURI(url) } catch {}
-  const text = [t.title,url,t.group?.title,t.windowName].join(' ').normalize('NFKC').toLowerCase()
-  return query.trim().normalize('NFKC').toLowerCase().split(/\s+/).every(q=>text.includes(q))
+  const text = normalized([t.title,url,t.group?.title,t.windowName].join(' '))
+  return terms.every(q=>text.includes(q))
 }
 export function age(t) {
   if (!t.lastAccessed) return '未访问'

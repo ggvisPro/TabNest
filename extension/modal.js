@@ -33,7 +33,7 @@ export async function settingsForm(settings){
   const key=k=>esc(commands.find(c=>c.name===k)?.shortcut||'未分配')
   const values=await show('偏好设置',
     '<label class="field inline">自动复用已有标签页<input type="checkbox" name="reuse" '+(settings.reuse?'checked':'')+'></label>'+
-    '<p>完整网址相同时，优先切回本窗口的原页。后台打开只去重，不打断阅读。</p>'+
+    '<p>完整网址相同时，优先切回本窗口的原页。后台打开只去重，不打断阅读。临时需要两份时，在快速搜索中点「另开当前页」或按住 Alt（Mac 为 ⌥）点击结果。</p>'+
     '<label class="field inline">新标签和前台复用的原页移到最右边<input type="checkbox" name="rightmost" '+(settings.rightmost?'checked':'')+'></label>'+
     '<p>从外部应用打开也生效。固定页、分屏和已有标签组保持原位。整组恢复和撤销不受影响。</p>'+
     '<label class="field inline">久未访问的时间<select name="days">'+[1,3,7,14,30].map(n=>'<option '+(n===settings.days?'selected':'')+' value="'+n+'">'+n+' 天</option>').join('')+'</select></label>'+

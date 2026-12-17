@@ -1,4 +1,4 @@
-import {host} from './core.js'
+import {host,normalized} from './core.js'
 export const $ = s=>document.querySelector(s)
 export const esc = s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
 const paths={
@@ -45,8 +45,37 @@ export function favicon(t){
   const src=chrome.runtime.getURL('_favicon/?pageUrl='+encodeURIComponent(t.url)+'&size=32'+(t.favIconUrl?'&ready=1':''))
   return '<span class="favicon">'+icon('site',16)+'<img loading="lazy" alt="" src="'+esc(src)+'"></span>'
 }
-export function title(t){
-  return '<span class="cut title">'+esc(t.title || host(t.url))+'</span>'
+// Escape both ordinary and matched text before inserting markup.
+export function marked(value,terms=[],context=0){
+  if(!terms.length)return esc(value)
+  const text=normalized(value)
+  const ranges=[]
+  for(const term of terms){
+    let at=text.indexOf(term)
+    while(at>=0){
+      ranges.push([at,at+term.length])
+      at=text.indexOf(term,at+term.length)
+    }
+  }
+  if(!ranges.length)return esc(value)
+  ranges.sort((a,b)=>a[0]-b[0]||b[1]-a[1])
+  // A compatibility character may expand to several normalized characters.
+  const display=text.length===value.length?value:text
+  const first=ranges[0][0]
+  // Leave short titles intact. Long prefixes in CJK text take more space.
+  const prefixWidth=context?display.slice(0,first).replace(/[^\x00-\xff]/g,'xx').length:0
+  let end=context&&prefixWidth>context*3?Math.max(0,first-context):0
+  if(end&&/[\uDC00-\uDFFF]/.test(display[end]))end--
+  let html=end?'…':''
+  for(const [a,b] of ranges){
+    if(b<=end)continue
+    html+=esc(display.slice(end,a))+'<mark>'+esc(display.slice(Math.max(a,end),b))+'</mark>'
+    end=b
+  }
+  return html+esc(display.slice(end))
+}
+export function title(t,terms){
+  return '<span class="cut title">'+marked(t.title || host(t.url),terms,10)+'</span>'
 }
 export function status(t){
   return (t.pinned?'<span title="已固定">'+icon('pin',14)+'</span>':'')+

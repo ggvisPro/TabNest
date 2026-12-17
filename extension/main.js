@@ -1,12 +1,12 @@
-import {defaults,age,host,web,canReopen,matches,analyze,groupBy,recent,safeReason} from './core.js'
-import {live,state,focusTab,request} from './browser.js'
-import {$,esc,icon,btn,logo,title,favicon,status} from './ui.js'
+import {defaults,age,host,web,canReopen,matches,keywords,analyze,groupBy,recent,safeReason} from './core.js'
+import {live,state,focusTab,openCopy,request} from './browser.js'
+import {$,esc,icon,btn,logo,title,favicon,marked,status} from './ui.js'
 import {show,confirmAction,settingsForm,guide} from './modal.js'
 
 const search=$('#search')
 const win=(await chrome.windows.getCurrent()).id
 let tabs=[],windows=[],report,store={settings:defaults},view='all',shown=[],blocks=[],cursor=-1
-let selected=new Set(),fold=new Set(),anchor,serial=0,noticeTimer,busy=false,refreshTimer
+let selected=new Set(),fold=new Set(),anchor,serial=0,noticeTimer,busy=false,refreshTimer,terms=[]
 const stored=()=>['shelf','history'].includes(view)
 const views={
   all:['tabs','全部标签页'], duplicates:['copy','重复标签'], idle:['moon','久未访问'], audio:['sound','正在播放'],
@@ -33,7 +33,8 @@ function scope(key){
   }
 }
 function sidebar(){
-  const section=keys=>keys.map(key=>navBtn(key,views[key][1],icon(views[key][0],18),scope(key).length)).join('')
+  const section=keys=>keys.map(key=>navBtn(key,views[key][1],icon(views[key][0],18),
+    key==='duplicates'?'可清理 '+report.extra.length+' 页':scope(key).length)).join('')
   const windowsList=windows.map(id=>navBtn(String(id),label(id)+(isCurrent(id)?' · 当前':''),dot(id),scope(id).length)).join('')
   $('#nav').innerHTML=section(['all','duplicates','idle','audio'])+
     '<h3>我的窗口</h3>'+windowsList+'<h3>本地保存</h3>'+section(['shelf','history'])
@@ -43,10 +44,13 @@ function render(){
   const source=scope(view), q=search.value.trim(), saved=stored()
   const duplicate=view==='duplicates'
   const count=source.length
+  terms=keywords(q)
+  shown=saved?[]:source.filter(t=>matches(t,terms))
+  const extraCount=duplicate?shown.filter(available).length:0
   $('#heading').textContent=views[view]?.[1] || label(view)
   let info= count+' 个标签页　·　'+new Set(source.map(t=>host(t.url))).size+' 个网站'
   if(view==='all') info=count+' 个标签页　·　'+windows.length+' 个窗口　·　'+new Set(tabs.map(t=>host(t.url))).size+' 个网站'
-  if(duplicate) info='网址完全相同的 '+report.keep.size+' 组标签，可清理 '+report.extra.length+' 个副本'
+  if(duplicate) info=(q?'匹配 ':'')+new Set(shown.map(t=>t.url)).size+' 组 · 共 '+shown.length+' 页 · 可清理 '+extraCount+' 页'
   if(view==='idle') info='超过 '+store.settings.days+' 天没有访问的 '+count+' 个标签页，已排除受保护页面'
   if(view==='audio') info=count+' 个标签页正在播放，点击标题前往'
   if(saved) info=view==='shelf'?count+' 组暂存与快照，仅保存在这台设备上':'仅保留最近 20 批通过栖页关闭的网址'
@@ -54,18 +58,20 @@ function render(){
   search.placeholder=saved?'搜索保存的名称、标题或网址':'搜索标题、网址或标签组'
   const actions=$('#actions')
   if(saved) actions.innerHTML=view==='shelf'?btn('import','从本地备份导入','upload','导入','border')+btn('export','导出暂存架','download','导出备份','primary'):''
-  else if(duplicate) actions.innerHTML=btn('dedupe','检查后关闭重复副本','copy','清理副本','primary')
+  else if(duplicate){
+    actions.innerHTML=btn('dedupe','检查后关闭重复副本','copy','清理 '+extraCount+' 个副本','primary')
+    actions.querySelector('button').disabled=!extraCount
+  }
   else if(view==='idle') actions.innerHTML=btn('sleepIdle','保留标签并释放内存','moon','休眠','border')+btn('stashIdle','先保存再关闭','stash','暂存闲置页','primary')
   else actions.innerHTML=btn('snapshot','保存当前列表的网址，保留原页','camera','保存快照','border')+btn('clean','查看整理建议','clean','整理标签','primary')
   $('#switcher').innerHTML= saved || duplicate ? '' : Object.entries(layouts).map(([k,[i,n]])=>
     btn('layout',n,i,n,k===store.settings.layout?'chosen':'',k)).join('')
   $('#switcher').hidden=saved||duplicate
   if(saved){
-    blocks=[]; shown=[]
-    const filtered=source.filter(b=>matches({title:b.name},q)||b.tabs.some(t=>matches(t,q)))
+    blocks=[]
+    const filtered=source.filter(b=>matches({title:b.name},terms)||b.tabs.some(t=>matches(t,terms)))
     $content.innerHTML=filtered.map(savedBlock).join('')||empty(q)
   }else{
-    shown=source.filter(t=>matches(t,q))
     const ids=new Set(shown.filter(available).map(t=>t.id))
     selected=new Set([...selected].filter(id=>ids.has(id)))
     blocks=makeBlocks(shown)
@@ -103,13 +109,13 @@ function block(b,i){
 function row(t){
   const why=safeReason(t,store.settings)||(protectedByView(t)?'保留这一份':'')
   const choice=why?'<span class="locked" title="'+esc(why)+' · 已保护">'+icon('shield',16)+'</span>':checkbox('data-id="'+t.id+'"','选择 '+t.title)
-  const group=t.group?'<span class="tag cut '+t.group.color+'">'+esc(t.group.title||'未命名组')+'</span>':''
+  const group=t.group?'<span class="tag cut '+t.group.color+'">'+marked(t.group.title||'未命名组',terms)+'</span>':''
   const tag=view==='duplicates' && report.keep.has(t.id)?'<span class="tag green">建议保留</span>':group
   const address=store.settings.layout==='window' && view!=='duplicates'?host(t.url):t.windowName
-  const meta='<span class="domain cut">'+esc(address)+'</span><span class="time">'+age(t)+'</span>'
+  const meta='<span class="domain cut">'+marked(address,terms,5)+'</span><span class="time">'+age(t)+'</span>'
   return '<div class="row" data-row="'+t.id+'"><label class="box">'+choice+'</label>'+
     '<button class="entry" data-act="go" data-val="'+t.id+'" title="'+esc((t.title||'')+'\n'+t.url+(why?'\n'+why:''))+'">'+
-    favicon(t)+title(t)+status(t)+tag+meta+'</button>'+
+    favicon(t)+title(t,terms)+status(t)+tag+meta+'</button>'+
     (why?'<span class="pad"></span>':btn('closeOne',canReopen(t.url)?'关闭并保留网址':'关闭此页，无法从栖页恢复','close','','x',t.id))+'</div>'
 }
 function savedBlock(b){
@@ -120,7 +126,7 @@ function savedBlock(b){
     btn('rename','重命名','edit','','',b.id)+btn('delete','删除这条本地记录','delete','','',b.id)+
     btn('restore','恢复本组页面','history','恢复','minor',b.id)+'</div>'+
     (isFolded?'':b.tabs.map((t,i)=>'<button class="savedRow" data-act="open" data-val="'+b.id+':'+i+'" title="'+esc(t.url)+'">'+
-      favicon(t)+title(t)+'<span class="domain cut">'+(canReopen(t.url)?esc(host(t.url)):'无法恢复')+'</span>'+icon('expand',15)+'</button>').join(''))+'</section>'
+      favicon(t)+title(t,terms)+'<span class="domain cut">'+(canReopen(t.url)?marked(host(t.url),terms,5):'无法恢复')+'</span>'+icon('expand',15)+'</button>').join(''))+'</section>'
 }
 function updateChecks(){
   const n=selected.size
@@ -259,6 +265,7 @@ async function action(act,val){
   const inScope=t=>shown.some(row=>row.id===t.id)
   if(act==='dismiss'){$('#toast').hidden=true;return}
   if(act==='go')return focusTab(+val)
+  if(act==='copy')return openCopy(tabById(val),win)
   if(act==='view'){view=val;reset();render();return}
   if(act==='layout'){
     store.settings.layout=val;fold.clear();cursor=-1;render()
@@ -325,7 +332,7 @@ async function action(act,val){
 document.addEventListener('click',e=>{
   if(e.target.closest('dialog'))return
   const b=e.target.closest('button[data-act]')
-  if(b) action(b.dataset.act,b.dataset.val).catch(failed)
+  if(b) action(e.altKey&&b.dataset.act==='go'?'copy':b.dataset.act,b.dataset.val).catch(failed)
   const t=e.target
   if(t.id==='all'){
     selected=new Set(t.checked?shown.filter(available).map(t=>t.id):[])
@@ -355,7 +362,7 @@ document.addEventListener('keydown',e=>{
   }
   if(stored()||!(e.target===search||e.target===document.body))return
   const rows=document.querySelectorAll('.row')
-  if(e.key==='Enter'&&rows.length){e.preventDefault();action('go',rows[Math.max(0,cursor)]?.dataset.row||rows[0].dataset.row).catch(failed)}
+  if(e.key==='Enter'&&rows.length){e.preventDefault();action(e.altKey?'copy':'go',rows[Math.max(0,cursor)]?.dataset.row||rows[0].dataset.row).catch(failed)}
   if(['ArrowDown','ArrowUp'].includes(e.key)&&rows.length){
     e.preventDefault()
     cursor=cursor<0?(e.key==='ArrowDown'?0:rows.length-1):(cursor+(e.key==='ArrowDown'?1:-1)+rows.length)%rows.length

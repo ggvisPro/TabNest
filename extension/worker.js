@@ -1,11 +1,21 @@
 import {live, focusTab, home, state} from './browser.js'
 import {safeReason, analyze, colors, web, canReopen, host, groupBy, cleanImport} from './core.js'
-import {createForRestore} from './new-tabs.js'
+import {createWithoutReuse} from './new-tabs.js'
 
 async function dashboard(windowId) {
   const open = (await chrome.tabs.query({windowId})).find(t => t.url === home || t.pendingUrl === home)
   if (open) return focusTab(open.id)
   await chrome.tabs.create({url:home,windowId})
+}
+async function openCopy({id,url,windowId}) {
+  if(!web(url))throw Error('仅普通网页支持另开副本')
+  const destination=await chrome.windows.get(windowId)
+  const source=await chrome.tabs.get(id).catch(()=>null)
+  if(!source||source.incognito||source.pendingUrl||source.url!==url||
+    destination.incognito||destination.type!=='normal')
+    throw Error('页面或窗口已变化，请重新选择')
+  const tab=await createWithoutReuse(()=>chrome.tabs.create({url,windowId,active:true}))
+  return {id:tab.id}
 }
 chrome.commands.onCommand.addListener(async (name,tab)=>{
   if (name === 'dashboard' && !tab?.incognito) await dashboard(tab?.windowId)
@@ -38,12 +48,12 @@ async function restore(item,windowId,separate,undo) {
       try {
         let tab
         if (separate && !created.length) {
-          tab=await createForRestore(async()=> (await chrome.windows.create({url:t.url,focused:false,type:'normal'})).tabs[0])
+          tab=await createWithoutReuse(async()=> (await chrome.windows.create({url:t.url,focused:false,type:'normal'})).tabs[0])
           target=tab.windowId
         } else {
           const options={url:t.url,windowId:target,active:false}
           if(original && Number.isInteger(t.index) && t.index>=0) options.index=t.index
-          tab=await createForRestore(()=>chrome.tabs.create(options))
+          tab=await createWithoutReuse(()=>chrome.tabs.create(options))
         }
         count++
         created.push({...t,id:tab.id})
@@ -66,6 +76,7 @@ async function restore(item,windowId,separate,undo) {
 }
 async function run(m) {
   if (m.type === 'dashboard') return dashboard(m.windowId)
+  if (m.type === 'copy') return openCopy(m)
   const store = await state()
   if (m.type === 'settings') return set('settings',{...store.settings,...m.changes})
   if (m.type === 'import') {

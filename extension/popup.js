@@ -1,16 +1,26 @@
-import {live,focusTab,request} from './browser.js'
-import {matches,recent,host,groupBy,defaults,safeReason,canReopen} from './core.js'
-import {$,esc,logo,icon,btn,favicon,title,status} from './ui.js'
+import {live,focusTab,request,openCopy} from './browser.js'
+import {matches,keywords,recent,host,groupBy,defaults,safeReason,canReopen,web} from './core.js'
+import {previewCount,largeGroup,matchHint,nextCursor} from './quick-list.js'
+import {$,esc,logo,icon,btn,favicon,marked,title,status} from './ui.js'
 
 const input=$('#query'),results=$('#results'),dialog=$('dialog')
 const panel=document.body.classList.contains('panel')
 const modes=[...document.querySelectorAll('[data-mode]')]
-$('header').innerHTML=logo+'<div class="utilities">'+(!panel?btn('panel','在侧栏中常驻','panel','侧栏','border'):'')+btn('dashboard','打开管理页','expand','管理全部','border')+'</div>'
+const copyLabel='在本窗口另开当前网址，仅这一次跳过自动复用'
+$('header').innerHTML=logo+'<div class="utilities">'+
+  (panel?'':btn('copyCurrent',copyLabel,'copy','另开当前页','border')+btn('panel','在侧栏中常驻','panel','侧栏','border'))+
+  btn('dashboard','打开管理页','expand','管理全部','border')+'</div>'
 $('#lens').innerHTML=icon('search',19)
-if (!panel&&!navigator.platform.includes('Mac')) $('#mod').textContent='Ctrl'
+const mac=navigator.platform.includes('Mac')
+if(!panel&&!mac){$('#mod').textContent='Ctrl';$('#alt').textContent='Alt'}
 let tabs=[],found=[],groups=[],cursor=0,win,mode=panel?'recent':'site',refresh,serial=0
 let settings=defaults, initialized=false, busy=false, timer, review
-const folded=new Set()
+let folded=new Set(), browsing, terms=[], currentTab
+const expanded=new Set()
+const single=g=>mode==='site'&&g.rows.length===1
+const large=g=>!panel&&mode==='site'&&!terms.length&&g.rows.length>=largeGroup
+const preview=g=>large(g)&&!expanded.has(g.key)
+const altClick=(mac?'⌥':'Alt')+' + 点击可另开副本'
 
 function sections(rows){
   if(mode==='recent'||mode==='here')return rows.length?[{rows}]:[]
@@ -35,25 +45,42 @@ function sections(rows){
   return list
 }
 function groupHeader(g,i){
-  if(g.key===undefined)return ''
-  if(panel)return '<div class="section cut">'+esc(g.name)+'</div>'
+  if(g.key===undefined||single(g))return ''
+  if(panel)return '<div class="section cut">'+marked(g.name,terms)+'</div>'
   const closed=folded.has(g.key)
   const mark=mode==='site'?favicon(g.rows[0]):icon(mode,15)
   const n=g.rows.filter(t=>!t.why).length
-  const action=n ? btn('closeGroup','关闭「'+g.name+'」中可关闭的 '+n+' 页','close',
-    input.value.trim()?'关闭匹配项':'关闭本组','groupClose',i) : '<small class="protected">均受保护</small>'
+  const action=n ? btn('closeGroup','关闭「'+g.name+'」中可关闭的 '+n+' 页','',
+    (input.value.trim()?'关闭匹配的 ':'关闭 ')+n+' 页','groupClose',i) : '<small class="protected">均受保护</small>'
   return '<div class="section"><button class="fold" data-act="fold" data-val="'+i+'" aria-expanded="'+!closed+'" title="'+esc(g.name)+'">'+
-    icon(closed?'right':'down',15)+mark+'<b class="cut">'+esc(g.name)+'</b><span class="qty">'+g.rows.length+'</span>'+
-    (g.detail?'<small>'+esc(g.detail)+'</small>':'')+'</button>'+action+'</div>'
+    icon(closed?'right':'down',15)+mark+'<b class="cut">'+marked(g.name,terms,9)+'</b><span class="qty">'+g.rows.length+'</span>'+
+    (g.detail?'<small>'+marked(g.detail,terms)+'</small>':'')+'</button>'+action+'</div>'
 }
-function row(t){
+function recentStrip(){
+  if(panel||mode==='recent'||terms.length||tabs.length<=3)return ''
+  const latest=tabs.filter(t=>t!==currentTab&&t.lastAccessed>0).slice(0,3)
+  if(!latest.length)return ''
+  return '<div class="shortcuts" role="group" aria-label="最近使用">'+
+    '<span>'+icon('time',14)+'最近</span>'+latest.map(t=>
+      '<button data-act="jump" data-val="'+t.id+'" title="'+esc((t.title||host(t.url))+' · '+t.windowName+'\n'+t.url)+'">'+
+        favicon(t)+title(t)+'</button>').join('')+'</div>'
+}
+function row(t,solo=false){
   const i=found.push(t)-1
   const here=t.windowId===win&&t.active
   const domain=host(t.url)
-  const page='<button class="result" data-i="'+i+'" aria-current="'+(here?'page':'false')+'" title="'+esc((t.title||domain)+'\n'+t.url)+'">'+
-    favicon(t)+title(t)+status(t)+
-    (panel||mode!=='site'?'<small class="cut">'+esc(domain)+'</small>':'')+
-    (panel||mode!=='window'?'<em>'+(here?'当前页':t.windowName)+'</em>':'')+icon('enter',14)+'</button>'
+  const nested=!panel&&mode==='site'&&!solo
+  const caption=t.title||domain
+  const meta=matchHint(t,terms,caption+(nested?' '+domain:''))||(solo&&caption!==domain?domain:'')
+  const knownWindow=mode==='window'||mode==='here'||t.windowId===win||mode==='group'&&t.groupId>=0
+  const windowLabel=here?'当前页':knownWindow?'':t.windowName
+  const display=panel?title(t,terms):'<span class="label">'+title(t,terms)+
+    (meta?'<small class="detail cut">'+marked(meta,terms,9)+'</small>':'')+'</span>'
+  const label=caption+(web(t.url)?'\n'+altClick:'')+'\n'+t.url
+  const page='<button class="result" data-i="'+i+'" aria-current="'+(here?'page':'false')+'" title="'+esc(label)+'">'+
+    (nested?'':favicon(t))+display+status(t)+
+    (panel||mode!=='site'&&!meta&&caption!==domain?'<small class="cut">'+marked(meta||domain,terms,9)+'</small>':'')+
+    (windowLabel?'<em>'+esc(windowLabel)+'</em>':'')+icon('enter',14)+'</button>'
   if(panel)return page
   const control=t.why?'<span class="locked" title="'+esc(t.why)+' · 已保护" aria-label="'+esc(t.why)+' · 已保护">'+icon('shield',15)+'</span>':
     btn('closeTab','关闭「'+(t.title||domain)+'」'+(canReopen(t.url)?'并保留网址':'，无法从栖页恢复'),'close','','single',i)
@@ -61,7 +88,11 @@ function row(t){
 }
 function draw(keep=false){
   const id=keep?found[cursor]?.id:null
-  const rows=tabs.filter(t=>(mode!=='here'||t.windowId===win)&&matches(t,input.value))
+  const previous=keep?groups.flatMap(g=>g.rows):[]
+  const index=previous.findIndex(t=>t.id===id)
+  const oldTop=keep?$('.result.current')?.getBoundingClientRect().top:undefined
+  terms=keywords(input.value)
+  const rows=tabs.filter(t=>(mode!=='here'||t.windowId===win)&&matches(t,terms))
   if(mode==='here')rows.sort((a,b)=>a.index-b.index)
   groups=sections(rows)
   const grouped=!panel&&mode!=='recent'&&groups.length>0
@@ -69,20 +100,33 @@ function draw(keep=false){
   $('#summary').textContent=panel? (input.value?'匹配结果':'打开的标签')+' · '+rows.length:
     prefix+rows.length+' 个标签页'+(grouped?' · '+groups.length+({site:' 个网站',window:' 个窗口',group:' 组'})[mode]:'')
   if(!panel){
-    $('#toggle').hidden=!grouped
-    $('#toggle').textContent=groups.every(g=>folded.has(g.key))?'全部展开':'全部折叠'
+    const foldable=groups.filter(g=>!single(g))
+    $('#toggle').hidden=!grouped||!foldable.length
+    $('#toggle').textContent=foldable.every(g=>folded.has(g.key))?'全部展开':'全部折叠'
   }
   const position=results.scrollTop
   found=[]
-  results.innerHTML=groups.map((g,i)=>{
-    const body=folded.has(g.key)?'':g.rows.map(row).join('')
+  const listHTML=groups.map((g,i)=>{
+    const solo=single(g),closed=!solo&&folded.has(g.key)
+    const short=preview(g)
+    const list=short?g.rows.slice(0,previewCount):g.rows
+    const more=short?btn('more','展开此网站的全部标签','down','展开其余 '+(g.rows.length-previewCount)+' 页','more',i):''
+    let body=closed?'':list.map(t=>row(t,solo)).join('')+more
+    if(grouped&&!solo&&!closed)body='<div class="branch">'+body+'</div>'
     const html=groupHeader(g,i)+body
     return grouped?'<section>'+html+'</section>':html
-  }).join('') || '<div class="empty">没有匹配的标签页</div>'
-  cursor=keep?found.findIndex(t=>t.id===id):0
-  if(cursor<0)cursor=0
+  }).join('')
+  results.innerHTML=recentStrip()+(listHTML||'<div class="empty">没有匹配的标签页</div>')
+  cursor=keep?nextCursor(previous,index,found):0
   results.scrollTop=keep?position:0
+  const lost=id!=null&&found[cursor]?.id!==id
   highlight(false)
+  const item=$('.result.current')
+  if(lost&&item){
+    const box=results.getBoundingClientRect()
+    if(oldTop>=box.top&&oldTop<box.bottom)results.scrollTop+=item.getBoundingClientRect().top-oldTop
+    item.scrollIntoView({block:'nearest'})
+  }
 }
 function highlight(scroll=true){
   $('.result.current')?.classList.remove('current')
@@ -109,20 +153,35 @@ async function load(keep=false){
   const ids=[...new Set([win,...all.map(t=>t.windowId)])].sort((a,b)=>a-b)
   tabs=all.map(t=>({...t,why:panel?'':safeReason(t,settings),windowName:t.windowId===win?'本窗口':'窗口 '+(ids.indexOf(t.windowId)+1)}))
     .sort((a,b)=>Number(a.windowId===win&&a.active)-Number(b.windowId===win&&b.active)||recent(a,b))
+  currentTab=tabs.find(t=>t.active&&t.windowId===win)
+  if(!panel){
+    const copy=$('[data-act=copyCurrent]')
+    copy.disabled=!currentTab||!web(currentTab.url)||!!currentTab.pendingUrl
+    copy.title=copy.disabled?'当前没有可另开的普通网页':copyLabel
+  }
   draw(keep)
   if(!keep&&!panel)input.focus()
 }
-async function choose(t){
+async function choose(t,copy=false){
   if(busy)return
+  if(copy&&(!t||!web(t.url)))return message('仅普通 HTTP 和 HTTPS 网页支持另开副本')
+  busy=true
   try{
-    if(t) await focusTab(t.id)
+    if(copy)await openCopy(t,win)
+    else if(t)await focusTab(t.id)
     else await request('dashboard',{windowId:win})
     if(!panel)window.close()
-  }catch{await load();$('#summary').textContent='页面已变化，请重新选择'}
+  }catch(e){await load(true);message(copy?e.message:'页面已变化，请重新选择')}
+  finally{busy=false;if(panel)later()}
 }
 function message(text,undoId){
-  const bar=$('#feedback')
   clearTimeout(timer)
+  if(panel){
+    $('#summary').textContent=text
+    timer=setTimeout(()=>load(true),3500)
+    return
+  }
+  const bar=$('#feedback')
   bar.hidden=false
   bar.innerHTML='<span class="cut" title="'+esc(text)+'">'+esc(text)+'</span>'+
     (undoId?btn('undo','重新打开这批网址','history','撤销','',undoId):'')+btn('clear','关闭提示','close')
@@ -151,14 +210,17 @@ function askGroup(g){
   if(!rows.length)return
   review={rows,name:g.name,checkGroup:mode==='group'}
   const skipped=g.rows.length-rows.length
-  $('#scope').textContent='「'+g.name+'」'+(g.detail?' · '+g.detail:'')+' 中'+
-    (input.value.trim()?'匹配「'+input.value.trim()+'」的':'可关闭的')+rows.length+' 页。'+
+  const hidden=folded.has(g.key)?rows.length:preview(g)?g.rows.slice(previewCount).filter(t=>!t.why).length:0
+  $('#scope').textContent='将关闭「'+g.name+'」'+(g.detail?'（'+g.detail+'）':'')+
+    (terms.length?'中匹配「'+input.value.trim()+'」的 ':'中的 ')+rows.length+' 页。'+
+    (hidden?'其中 '+hidden+' 页未展开。':'')+
     (skipped?'另有 '+skipped+' 个受保护页面会保留。':'')
   $('#confirm').textContent='关闭 '+rows.length+' 页'
   dialog.showModal()
   $('#cancel').focus()
 }
 if(!panel){
+  $('[data-act=copyCurrent]').onclick=()=>choose(currentTab,true)
   $('#cancel').onclick=()=>dialog.close()
   $('#confirm').onclick=()=>{
     const {rows,name,checkGroup}=review
@@ -176,13 +238,19 @@ if(!panel){
     })
   }
   $('#toggle').onclick=()=>{
-    if(groups.every(g=>folded.has(g.key)))folded.clear()
-    else for(const g of groups)folded.add(g.key)
+    const foldable=groups.filter(g=>!single(g))
+    if(foldable.every(g=>folded.has(g.key))){
+      folded.clear()
+      for(const g of foldable)if(large(g))expanded.add(g.key)
+    }
+    else for(const g of foldable)folded.add(g.key)
     draw();input.focus()
   }
 }
 for(const button of modes)button.onclick=()=>{
   mode=button.dataset.mode
+  browsing=null
+  expanded.clear()
   folded.clear()
   updateMode()
   draw()
@@ -191,21 +259,46 @@ for(const button of modes)button.onclick=()=>{
     chrome.storage.local.set({quickMode:mode}).catch(()=>message('本次分类已切换，未能记住偏好'))
   }
 }
-input.addEventListener('input',()=>{folded.clear();draw()})
+input.addEventListener('input',()=>{
+  if(input.value.trim()){
+    browsing??={folded,scroll:results.scrollTop,rows:found,index:cursor}
+    folded=new Set()
+    draw()
+  }else if(browsing){
+    folded=browsing.folded
+    draw()
+    cursor=nextCursor(browsing.rows,browsing.index,found)
+    results.scrollTop=browsing.scroll
+    highlight(false)
+    browsing=null
+  }else draw()
+})
 results.addEventListener('click',e=>{
   const b=e.target.closest('button')
   if(!b||busy)return
   const i=Number(b.dataset.val)
   switch(b.dataset.act){
+    case 'jump':return choose(tabs.find(t=>t.id===i),e.altKey)
+    case 'more':{
+      const g=groups[i]
+      expanded.add(g.key)
+      draw(true)
+      cursor=found.findIndex(t=>t.id===g.rows[previewCount].id)
+      highlight()
+      input.focus({preventScroll:true})
+      return
+    }
     case 'fold':{
       const k=groups[i].key
       if(folded.has(k))folded.delete(k)
-      else folded.add(k)
+      else {folded.add(k);if(!terms.length)expanded.delete(k)}
       draw(true);input.focus({preventScroll:true});return
     }
     case 'closeGroup':return askGroup(groups[i])
-    case 'closeTab':return closeRows([found[i]],found[i].title||host(found[i].url),mode==='group')
-    default:if(b.classList.contains('result'))choose(found[+b.dataset.i])
+    case 'closeTab':
+      cursor=i;highlight(false)
+      return closeRows([found[i]],found[i].title||host(found[i].url),mode==='group')
+    default:if(b.classList.contains('result'))choose(found[+b.dataset.i],e.altKey)
   }
 })
 $('[data-act=dashboard]').onclick=()=>choose()
@@ -224,11 +317,20 @@ if(!panel){
 }
 document.addEventListener('keydown',e=>{
   if(e.isComposing||dialog?.open||busy)return
+  if(e.key==='Escape'&&input.value){
+    e.preventDefault()
+    input.value='';input.dispatchEvent(new Event('input'));input.focus()
+    return
+  }
   if(e.key==='/'&&e.target!==input){e.preventDefault();input.focus();input.select();return}
   if(e.key==='Enter' && document.activeElement===input){
     e.preventDefault()
     if(e.ctrlKey || e.metaKey) choose()
-    else if(found.length) choose(found[cursor])
+    else if(found.length) choose(found[cursor],e.altKey)
+  }
+  if(e.key==='ArrowRight'&&!input.value&&document.activeElement===input){
+    const more=$('.result.current')?.closest('.branch')?.querySelector('.more')
+    if(more){e.preventDefault();more.click()}
   }
   if(['ArrowDown','ArrowUp'].includes(e.key)&&found.length){
     e.preventDefault()

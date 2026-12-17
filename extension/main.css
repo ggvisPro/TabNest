@@ -10,6 +10,9 @@ nav button[aria-current=true]{color:#9e4024;background:#ebddce;font-weight:600}
 nav button[aria-current=true] small{color:inherit}
 nav h3{margin:26px 14px 7px;font-size:12px;color:#888374;letter-spacing:1px;font-weight:500}
 nav small{margin-left:auto;color:#817e73;font-size:13px;font-weight:450}
+nav [data-val=duplicates]{gap:8px;padding-right:8px}
+nav [data-val=duplicates] .ico{margin-right:5px}
+nav [data-val=duplicates] small{font-size:11px;flex:none}
 .spot{width:9px;height:9px;display:inline-block;flex:none;background:#b56342;border-radius:3px}
 nav .spot{margin:0 4.5px}
 .c1{background:#68826d}.c2{background:#6c8296}.c3{background:#c69740}.c4{background:#9582a6}
@@ -120,6 +123,8 @@ dialog form{display:flex;flex-direction:column;max-height:89vh}
 #toast button:hover{background:#514e42}
 @media(min-width:1610px){main{max-width:none;padding-right:max(var(--gap),calc((100vw - var(--rail) - 1190px)/2))}}
 @media(max-width:1050px){
+  nav [data-val=duplicates]{padding-inline:10px;gap:6px}
+  nav [data-val=duplicates] .ico{margin-right:1px}
   :root{--gap:24px;--rail:195px}
   aside{padding:0 12px}
   .logo i{font-size:16px}
@@ -129,6 +134,8 @@ dialog form{display:flex;flex-direction:column;max-height:89vh}
   .bulk button{padding:0 5px}
 }
 @media(max-width:890px){
+  nav [data-val=duplicates]{padding:0;gap:0}
+  nav [data-val=duplicates] .ico{margin-right:0}
   :root{--rail:70px;--gap:18px}
   aside{padding:0 8px}
   .logo,nav button,#tools button:first-child{font-size:0;gap:0;justify-content:center}

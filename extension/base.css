@@ -36,6 +36,8 @@ kbd{font:12px/18px -apple-system,sans-serif;display:inline-block;min-width:20px;
 .favicon:has(img) .ico{visibility:hidden}
 .cut{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 .title{color:var(--ink);font-weight:450}
+mark{background:#fbe9b8;color:#82371c;border-radius:3px}
+.current mark{background:#fff3ca}
 .audio{color:var(--sage)}
 .empty{text-align:center;color:var(--muted);padding:45px 15px}
 [hidden]{display:none!important}
