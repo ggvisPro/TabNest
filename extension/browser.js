@@ -17,10 +17,14 @@ export async function state() {
   return {...data, settings:{...defaults,...data.settings}}
 }
 export async function focusTab(id) {
-  const t = await chrome.tabs.get(id)
-  await chrome.windows.update(t.windowId,{focused:true})
-  if (t.groupId >= 0) await chrome.tabGroups.update(t.groupId,{collapsed:false}).catch(()=>{})
-  await chrome.tabs.update(id,{active:true})
+  if(!Number.isInteger(id)||id<0)throw Error('标签页已不存在')
+  // Activate by ID before moving focus. Focusing a browser window can
+  // dismiss its action popup, even when the target is in the same window.
+  const t=await chrome.tabs.update(id,{active:true}) || await chrome.tabs.get(id)
+  if(t.groupId>=0)await chrome.tabGroups.update(t.groupId,{collapsed:false}).catch(()=>{})
+  const win=await chrome.windows.get(t.windowId)
+  if(win.state==='minimized')await chrome.windows.update(win.id,{state:'normal',focused:true})
+  else if(!win.focused)await chrome.windows.update(win.id,{focused:true})
 }
 export async function request(type, args={}) {
   const res = await chrome.runtime.sendMessage({type,...args})

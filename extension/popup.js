@@ -1,4 +1,4 @@
-import {live,focusTab,request,openCopy} from './browser.js'
+import {live,request,openCopy} from './browser.js'
 import {matches,keywords,recent,host,groupBy,defaults,safeReason,canReopen,web} from './core.js'
 import {previewCount,largeGroup,matchHint,nextCursor} from './quick-list.js'
 import {sitePlans,siteTargets} from './site-groups.js'
@@ -213,7 +213,7 @@ async function choose(t,copy=false){
   busy=true
   try{
     if(copy)await openCopy(t,win)
-    else if(t)await focusTab(t.id)
+    else if(t)await request('focusTab',{id:t.id})
     else await request('dashboard',{windowId:win})
     if(!panel)window.close()
   }catch(e){await load(true);message(copy?e.message:'页面已变化，请重新选择')}

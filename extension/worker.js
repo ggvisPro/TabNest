@@ -78,6 +78,8 @@ async function restore(item,windowId,separate,undo) {
   return {count,groupErrors,failed:item.tabs.length-count}
 }
 async function run(m) {
+  // The popup may close as soon as the tab changes. Finish the rest here.
+  if (m.type === 'focusTab') return focusTab(m.id)
   if (m.type === 'dashboard') return dashboard(m.windowId)
   if (m.type === 'copy') return openCopy(m)
   if (m.type === 'undoSiteGroups') return undoSiteGroups(m.items)
