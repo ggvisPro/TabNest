@@ -6,11 +6,11 @@
   <meta name="theme-color" content="#faf6ec">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath fill='%23ac492a' d='M2 39q15-1 24-22C35 0 55 6 56 20l7 4-8 3C51 46 39 55 23 51L6 58l7-12Z'/%3E%3Cpath fill='%23fcf4e0' d='M10 40q20-3 26-20 9 23-26 20Z'/%3E%3Ccircle cx='47' cy='18' r='3' fill='white'/%3E%3C/svg%3E">
   <title>栖页 TabNest · Chrome 标签页智能去重、归组、搜索与收纳</title>
-  <meta name="description" content="栖页 v1.5.0 让重复链接回到原标签，自动为同站页面建组，跨窗口搜索，一键暂存和恢复。首屏四段动画带你快速了解栖页，还可按需观看十段功能演示。">
-  <link rel="stylesheet" href="style.css?v=1.5.0-2">
+  <meta name="description" content="栖页 v1.5.1 让重复链接回到原标签，自动为同站页面建组，跨窗口搜索，一键暂存和恢复。首屏四段动画带你快速了解栖页，还可按需观看十段功能演示。">
+  <link rel="stylesheet" href="style.css?v=1.5.1">
   <script defer src="landscape.js"></script>
-  <script defer src="preview.js?v=1.5.0-2"></script>
-  <script defer src="showcase.js?v=1.5.0-2"></script>
+  <script defer src="preview.js?v=1.5.1"></script>
+  <script defer src="showcase.js?v=1.5.1"></script>
 </head>
 <body id="top">
   <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -54,10 +54,10 @@
             <p>再次打开同一个链接，自动复用已有标签。<br>刚读到哪儿，就从哪儿接着看。</p>
           </div>
           <div class="buttons">
-            <a class="primary" href="https://github.com/ggvisPro/TabNest/releases/download/v1.5.0/TabNest-1.5.0.zip"><svg><use href="#download"/></svg>下载栖页 <span>ZIP</span></a>
+            <a class="primary" href="https://github.com/ggvisPro/TabNest/releases/download/v1.5.1/TabNest-1.5.1.zip"><svg><use href="#download"/></svg>下载栖页 <span>ZIP</span></a>
             <a class="guide" href="#install">如何安装 <svg><use href="#down"/></svg></a>
           </div>
-          <div class="fine"><a href="https://github.com/ggvisPro/TabNest/releases/tag/v1.5.0">v1.5.0 更新说明</a>　·　桌面版 Chrome 121+　·　本地运行</div>
+          <div class="fine"><a href="https://github.com/ggvisPro/TabNest/releases/tag/v1.5.1">v1.5.1 更新说明</a>　·　桌面版 Chrome 121+　·　本地运行</div>
         </div>
         <section class="demo" aria-label="栖页功能动画">
           <div id="film" class="screen" aria-hidden="true"></div>
@@ -87,7 +87,7 @@
       <article data-demo="reuse"><svg viewBox="0 0 52 44"><path d="M8 15q2-9 12-9h18l-5-5m5 5-5 5M44 29q-2 9-12 9H14l5 5m-5-5 5-5M4 19h17v11H4zM31 14h17v11H31zM22 24l8-5"/></svg>
       <h2>自动复用原页</h2><p>再次打开相同链接，跳回原来的阅读位置。未分组的页面靠窗口右侧，网站组内的页面靠组内右侧。</p></article>
       <article data-demo="search"><svg viewBox="0 0 52 44"><path d="M5 11h34v24H5zM5 17h34M11 5h34v22"/><circle cx="31" cy="28" r="8"/><path d="m37 34 8 7M10 14h1m3 0h1"/></svg>
-      <h2>跨窗口搜索</h2><p>搜标题、网址或标签组，匹配的文字会高亮。按回车切换，也可以在侧栏边浏览边找。</p></article>
+      <h2>跨窗口搜索</h2><p>按标题、网址或标签组搜索。点击网页标题或按回车，直接切到目标页。折叠的标签组会自动展开。</p></article>
       <article data-demo="organize"><svg viewBox="0 0 52 44"><path d="M5 8q0-3 3-3h12l5 6h19q3 0 3 3v21q0 3-3 3H8q-3 0-3-3zM5 17h42M15 27h1m9 0h1m9 0h1"/></svg>
       <h2>折叠标签组</h2><p>点击 Chrome 顶部的组名，整组收起。从栖页切回组内页面时，标签组会自动展开。</p></article>
       <article data-demo="archive"><svg viewBox="0 0 52 44"><path d="M5 19h42v8H5zM9 27v13h34V27M22 32h8M13 14h26M17 9h18M21 4h10"/></svg>
@@ -112,11 +112,11 @@
     </dialog>
     <section class="install" id="install">
       <div class="wrap installGrid">
-        <div><div class="eyebrow">安装指南　/　v1.5.0</div><h2>三步，安个家。</h2>
+        <div><div class="eyebrow">安装指南　/　v1.5.1</div><h2>三步，安个家。</h2>
         <p>适用于桌面版 Chrome 121 及以上</p>
-        <a class="primary" href="https://github.com/ggvisPro/TabNest/releases/download/v1.5.0/TabNest-1.5.0.zip"><svg><use href="#download"/></svg>下载安装包 <span>ZIP</span></a></div>
+        <a class="primary" href="https://github.com/ggvisPro/TabNest/releases/download/v1.5.1/TabNest-1.5.1.zip"><svg><use href="#download"/></svg>下载安装包 <span>ZIP</span></a></div>
         <ol>
-          <li><h3>下载并解压</h3><p>解压 TabNest-1.5.0.zip，将 TabNest 文件夹放在固定位置，安装后也要保留。</p></li>
+          <li><h3>下载并解压</h3><p>解压 TabNest-1.5.1.zip，将 TabNest 文件夹放在固定位置，安装后也要保留。</p></li>
           <li><h3>打开 Chrome 扩展程序页</h3><p>在地址栏输入 <button id="copy" title="复制地址"><code>chrome://extensions/</code> <span>复制</span></button> 并开启开发者模式。</p></li>
           <li><h3>加载未打包的扩展程序</h3><p>选择包含 manifest.json 的文件夹，把小鸟固定到工具栏。</p></li>
         </ol>
@@ -133,6 +133,7 @@
         <details><summary>怎样同时打开两份相同的页面？</summary><p>点「另开当前页」，或在搜索结果中按 ⌥ + 回车（Windows 和 Linux 为 Alt + Enter），只跳过这一次自动复用。想长期保留副本，可将网站加入保护列表。</p></details>
         <details><summary>关掉的页面能找回来吗？</summary><p>用栖页关闭后可以立即撤销，也可以在「关闭记录」中找回最近 20 批网址。常用 Chrome 页面和本地文件也能重新打开。部分特殊地址、已移动的文件或未提交的草稿可能无法恢复，重要内容请先保存。</p></details>
         <details><summary>Windows 和 Linux 的快捷键是什么？</summary><p>按 Alt + Shift + K 快速搜索，按 Alt + Shift + J 进入管理页。可在 chrome://extensions/shortcuts 修改。</p></details>
+        <details><summary>点击标题后弹窗关闭了，为什么没有切换页面？</summary><p>v1.5.1 修复了这个问题。更新后，点击标题或按回车，栖页会在后台完成切换。若刚覆盖了安装文件，请在 <code>chrome://extensions/</code> 找到栖页，点「重新加载」，确认版本显示为 1.5.1。</p></details>
         <details><summary>怎样更新到下一版？</summary><p>请先导出暂存架，再从 <a href="https://github.com/ggvisPro/TabNest/releases">GitHub Releases</a> 下载新版，覆盖原目录并在 Chrome 中重新加载扩展。请保留原目录，移除扩展会清空本地存储。</p></details>
       </div>
     </section>

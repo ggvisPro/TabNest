@@ -1,18 +1,18 @@
 # 栖页 · TabNest
 
-[功能演示](https://ggvispro.github.io/TabNest/)　·　[下载 v1.5.0](https://github.com/ggvisPro/TabNest/releases/download/v1.5.0/TabNest-1.5.0.zip)　·　[安装指南](https://ggvispro.github.io/TabNest/#install)　·　[反馈问题](https://github.com/ggvisPro/TabNest/issues)
+[功能演示](https://ggvispro.github.io/TabNest/)　·　[下载 v1.5.1](https://github.com/ggvisPro/TabNest/releases/download/v1.5.1/TabNest-1.5.1.zip)　·　[安装指南](https://ggvispro.github.io/TabNest/#install)　·　[反馈问题](https://github.com/ggvisPro/TabNest/issues)
 
 在几十个 Chrome 标签页中找到刚才那份文档，按几下键就能切回去。再次从外部打开相同链接时，栖页会尽量复用原来的标签，保留你正在看的位置。
 
 适用于桌面版 Chrome 121 及以上。中文界面，无需账号，无需构建。
 
-**[v1.5.0 更新说明](https://github.com/ggvisPro/TabNest/releases/tag/v1.5.0)**　Chrome 顶部标签组自动显示简短的站名和固定品牌色。打开快速搜索，网站图标旁会标出标签数量。你也可以手动改组名、换颜色。同站新页仍能加入原组。无新增权限。
+**[v1.5.1 更新说明](https://github.com/ggvisPro/TabNest/releases/tag/v1.5.1)**　修复快速搜索中点击标题后，弹窗消失却停留在原页的问题。即使弹窗先关闭，栖页也会在后台完成切换。支持跨窗口和折叠的标签组，无新增权限。
 
-[智能命名动画](https://ggvispro.github.io/TabNest/?demo=smart-naming)　·　[固定品牌色动画](https://ggvispro.github.io/TabNest/?demo=brand-colors)　·　[自动归组动画](https://ggvispro.github.io/TabNest/?demo=auto-group)　·　[一键建组动画](https://ggvispro.github.io/TabNest/?demo=one-click)
+[跨窗口搜索动画](https://ggvispro.github.io/TabNest/?demo=search)　·　[智能命名动画](https://ggvispro.github.io/TabNest/?demo=smart-naming)　·　[固定品牌色动画](https://ggvispro.github.io/TabNest/?demo=brand-colors)　·　[自动归组动画](https://ggvispro.github.io/TabNest/?demo=auto-group)　·　[一键建组动画](https://ggvispro.github.io/TabNest/?demo=one-click)
 
 ## 安装试用
 
-1. 下载 [TabNest-1.5.0.zip](https://github.com/ggvisPro/TabNest/releases/download/v1.5.0/TabNest-1.5.0.zip)，解压到可以长期保留的位置。GitHub 自动生成的 Source code 压缩包缺少图标和插画，请使用发布附件。
+1. 下载 [TabNest-1.5.1.zip](https://github.com/ggvisPro/TabNest/releases/download/v1.5.1/TabNest-1.5.1.zip)，解压到可以长期保留的位置。GitHub 自动生成的 Source code 压缩包缺少图标和插画，请使用发布附件。
 2. 在 Chrome 地址栏输入 `chrome://extensions/`，打开右上角的「开发者模式」。
 3. 点击「加载未打包的扩展程序」或「加载已解压的扩展程序」，选择直接包含 `manifest.json` 的 `TabNest` 文件夹。
 4. 在 Chrome 的扩展菜单固定栖页。点击小鸟图标或按下快捷键即可开始。
@@ -23,7 +23,7 @@
 
 | 场景 | 操作 |
 | --- | --- |
-| 记得标题中的几个字 | 按 `Alt+Shift+K`，输入关键词，用 ↑ ↓ 选择，回车切换。macOS 使用 `⌥⇧K`。 |
+| 记得标题中的几个字 | 按 `Alt+Shift+K`，输入关键词，点击网页标题即可切换，也可用 ↑ ↓ 选择后按回车。macOS 使用 `⌥⇧K`。 |
 | 同一个网站开了很多页 | 在快速搜索中点「一键建组」按网站整理，或点单个网站旁的「建组」。可撤销本次入组。点 × 关一页，点分组旁的关闭按钮核对后批量关页。输入关键词后只处理匹配项。 |
 | 一批页面明天接着看 | 按 `Alt+Shift+J` 或 `⌥⇧J` 打开管理页。暂存会保存网址并关闭所选页，保存快照会让页面继续打开。 |
 
@@ -53,7 +53,7 @@
 直接安装请使用上方发布附件。仓库的 `extension/` 保存扩展源码，`docs/` 是产品站点。图标和插画随 Release 单独提供。若要修改源码，先下载对应的发布附件，在仓库根目录运行以下命令。脚本会核对安装包的 SHA-256，仅提取所需的六个静态资源。接着在 Chrome 中加载 `extension/`。
 
 ```sh
-python3 tools/assets.py /path/to/TabNest-1.5.0.zip
+python3 tools/assets.py /path/to/TabNest-1.5.1.zip
 ```
 
 使用 Node.js 运行 `npm test` 可检查站名识别、配色、搜索、列表选择、网站分组和标签保护规则，无需安装 npm 依赖。
