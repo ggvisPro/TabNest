@@ -2,6 +2,7 @@ import {defaults, protectedSite, recent, web} from './core.js'
 import {focusTab, own} from './browser.js'
 import {autoJoinSite,siteKey,siteTargets} from './site-groups.js'
 import {describeTabs} from './group-labels.js'
+import {refreshReader} from './reader.js'
 
 // Only the first navigation of a newly created tab may trigger reuse.
 // Session storage survives service-worker restarts without storing any URLs.
@@ -124,7 +125,7 @@ async function reuse(id,url,windowId,settings){
     (!windows.some(w=>w.focused)&&(await chrome.windows.getLastFocused()).id===windowId))
   if(foreground){
     await focusTab(old.id)
-    // Move the existing tab itself. Updating its URL would lose in-page state.
+    // Preserve the existing tab, its group and its navigation history.
     await placeLast(old.id,old.windowId,settings,url)
   }
   const [copy,original,list]=await Promise.all([
@@ -133,6 +134,9 @@ async function reuse(id,url,windowId,settings){
   if(list.length<2||copy.windowId!==windowId||!normal(copy)||!matches(copy,url)||!matches(original,url))return
   if(foreground&&!original.active || !foreground&&copy.active&&!fresh.active)return
   await chrome.tabs.remove(id)
+  // Never reload on a normal tab switch or a background duplicate. Decide
+  // only after the duplicate has been removed and the original is active.
+  if(foreground)await refreshReader(old,settings)
   return true
 }
 chrome.webNavigation.onCommitted.addListener(details=>{

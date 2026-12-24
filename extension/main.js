@@ -306,7 +306,9 @@ async function action(act,val){
       case 'keys':
         await chrome.tabs.create({url:'chrome://extensions/shortcuts'});break
       case 'settings':{
-        const changes=await settingsForm(store.settings)
+        // This view may still be waiting for its debounced refresh.
+        const {settings}=await chrome.storage.local.get('settings')
+        const changes=await settingsForm({...defaults,...settings})
         if(changes)await request('settings',{changes})
         break
       }

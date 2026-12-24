@@ -1,5 +1,6 @@
 import {esc,icon,btn,$,title,favicon} from './ui.js'
 import {canReopen,host,web} from './core.js'
+import {readerSites} from './site-names.js'
 
 export function show(heading,body,action='确认',setup){
   const modal=$('#modal')
@@ -28,12 +29,29 @@ export function guide(extra,idle,groups,days){
     '<p class="subnote">'+icon('shield',16)+'跳过固定页、窗口当前页、分屏页、加载中的页面和自定义保护网站。</p>',
     '',(form,finish)=>form.querySelectorAll('.suggest').forEach(b=>b.onclick=()=>finish(b.dataset.option)))
 }
+function domains(raw,refresh=false){
+  const sites=raw.trim().split(/[\s，,]+/).filter(Boolean).map(s=>{
+    try {
+      const url=new URL(s.includes('://')?s:'https://'+s)
+      if(url.hostname&&(!refresh||web(url.href)&&!/[＊*%]/.test(url.hostname)))return url.hostname
+    }catch{}
+    throw Error('请输入有效域名，例如 docs.example.com')
+  })
+  return [...new Set(sites)]
+}
 export async function settingsForm(settings){
-  const commands=await chrome.commands.getAll()
+  const [commands,readers]=await Promise.all([chrome.commands.getAll(),readerSites()])
+  const names=[...new Set(readers.values())].join('、')
+  const refreshSites=settings.refreshSites||[]
   const key=k=>esc(commands.find(c=>c.name===k)?.shortcut||'未分配')
   const values=await show('偏好设置',
     '<label class="field inline">自动复用已有标签页<input type="checkbox" name="reuse" '+(settings.reuse?'checked':'')+'></label>'+
     '<p>完整网址相同时，优先切回本窗口的原页。后台打开只去重，不打断阅读。临时需要两份时，在快速搜索中点「另开当前页」或按住 Alt（Mac 为 ⌥）点击结果。</p>'+
+    '<details class="refreshRules"><summary>复用时刷新阅读页<span></span></summary>'+
+    (names?'<label class="field inline">'+esc(names)+'的文档阅读页<input type="checkbox" name="refreshReaders" '+(settings.refreshReaders?'checked':'')+'></label>':'')+
+    '<label class="field">'+(names?'其他网站':'指定网站')+'（精确匹配域名）<textarea rows="2" name="refreshSites" spellcheck="false" placeholder="每行一个域名，如 docs.example.com">'+esc(refreshSites.join('\n'))+'</textarea></label>'+
+    '<p>只在前台重新打开相同链接时刷新。普通切页、后台打开、另开副本和受保护的网站不刷新。添加域名会对该站所有页面生效，不含子域名。</p>'+
+    '<p>会跳过可识别的编辑页，仍有丢失草稿的风险。请只添加阅读类网站。</p></details>'+
     '<label class="field inline">新标签自动按网站归组<input type="checkbox" name="autoGroup" '+(settings.autoGroup?'checked':'')+'></label>'+
     '<p>同一窗口的同一主机名归到一个 Chrome 标签组。优先加入已有的同名网站组，不拆分手动分组。关闭后仍可在快速搜索中建组。</p>'+
     '<label class="field inline">同一网站从第几页开始建组<select name="groupMin">'+[1,2,3].map(n=>'<option value="'+n+'" '+(n===settings.groupMin?'selected':'')+'>第 '+n+' 页</option>').join('')+'</select></label>'+
@@ -46,19 +64,31 @@ export async function settingsForm(settings){
     '<div class="keys"><span>快速切换 <kbd>'+key('_execute_action')+'</kbd></span><span>打开管理页 <kbd>'+key('dashboard')+'</kbd></span></div>'+
     '<p>可在 chrome://extensions/shortcuts 修改。管理页支持 / 搜索、↑ ↓ 选择、回车跳转、Shift 连选和 Esc 取消。</p>',
     '保存设置',form=>{
-      const {autoGroup,groupMin}=form.elements
+      const {autoGroup,groupMin,reuse,refreshReaders,refreshSites}=form.elements
+      const rules=form.querySelector('.refreshRules')
+      function describeRefresh(){
+        let count
+        try{
+          count=domains(refreshSites.value,true).length
+          refreshSites.setCustomValidity('')
+        }catch(e){
+          refreshSites.setCustomValidity(e.message)
+          rules.querySelector('summary span').textContent='请检查域名'
+          return
+        }
+        const label=[refreshReaders?.checked?names:'',count?count+' 个域名':''].filter(Boolean)
+        rules.querySelector('summary span').textContent=reuse.checked?label.join(' · ')||'未添加':'复用已关闭'
+      }
+      refreshSites.oninvalid=()=>{rules.open=true}
+      reuse.onchange=refreshSites.oninput=describeRefresh
+      if(refreshReaders)refreshReaders.onchange=describeRefresh
+      describeRefresh()
       autoGroup.onchange=()=>{groupMin.disabled=!autoGroup.checked}
       autoGroup.onchange()
     })
   if(!values) return
-  const sites=values.get('sites').trim().split(/[\s，,]+/).filter(Boolean).map(s=>{
-    try {
-      const url=new URL(s.includes('://')?s:'https://'+s)
-      if(url.hostname) return url.hostname
-    }catch{}
-    throw Error('域名格式无效，设置未保存')
-  })
-  return {days:+values.get('days'),compact:values.has('compact'),sites:[...new Set(sites)],
+  return {days:+values.get('days'),compact:values.has('compact'),sites:domains(values.get('sites')),
+    refreshSites:domains(values.get('refreshSites'),true),refreshReaders:names?values.has('refreshReaders'):settings.refreshReaders,
     reuse:values.has('reuse'),rightmost:values.has('rightmost'),
     autoGroup:values.has('autoGroup'),groupMin:Number(values.get('groupMin'))||settings.groupMin}
 }

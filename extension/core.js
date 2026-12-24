@@ -1,4 +1,5 @@
-export const defaults = {days:7, sites:[], compact:false, layout:'window', reuse:true, rightmost:true, autoGroup:true, groupMin:2}
+export const defaults = {days:7, sites:[], compact:false, layout:'window', reuse:true, rightmost:true, autoGroup:true, groupMin:2,
+  refreshReaders:true, refreshSites:[]}
 export const colors = ['blue', 'green', 'orange', 'purple', 'cyan', 'red', 'pink', 'yellow', 'grey']
 export const day = 86400000
 export function web(url) {

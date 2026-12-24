@@ -78,12 +78,22 @@ export async function fingerprint(value){
 }
 const profile=new Map()
 let personal
-export async function prepareSites(tabs){
+async function localAliases(){
   if(!personal){
     personal=chrome.storage?.local?chrome.storage.local.get('siteAliases').then(
       ({siteAliases})=>({...siteAliases,...preset}),()=>preset):Promise.resolve(preset)
   }
-  const aliases=await personal
+  return personal
+}
+// A local preset can mark an exact host as a document reader. Do not infer
+// this permission from the displayed name or an untrusted page title.
+export async function readerSites(){
+  return new Map(Object.entries(await localAliases())
+    .filter(([,v])=>Array.isArray(v)&&v[2]==='reader'&&typeof v[0]==='string')
+    .map(([key,v])=>[key,v[0]]))
+}
+export async function prepareSites(tabs){
+  const aliases=await localAliases()
   if(!Object.keys(aliases).length)return
   if(profile.size>1024)profile.clear()
   const domains=new Set(tabs.filter(t=>web(t.url)).map(t=>host(t.url)))
