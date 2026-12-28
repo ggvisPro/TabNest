@@ -1,18 +1,18 @@
 # 栖页 · TabNest
 
-[功能演示](https://ggvispro.github.io/TabNest/)　·　[下载 v1.5.1](https://github.com/ggvisPro/TabNest/releases/download/v1.5.1/TabNest-1.5.1.zip)　·　[安装指南](https://ggvispro.github.io/TabNest/#install)　·　[反馈问题](https://github.com/ggvisPro/TabNest/issues)
+[功能演示](https://ggvispro.github.io/TabNest/)　·　[下载 v1.6.0](https://github.com/ggvisPro/TabNest/releases/download/v1.6.0/TabNest-1.6.0.zip)　·　[安装指南](https://ggvispro.github.io/TabNest/#install)　·　[反馈问题](https://github.com/ggvisPro/TabNest/issues)
 
-在几十个 Chrome 标签页中找到刚才那份文档，按几下键就能切回去。再次从外部打开相同链接时，栖页会尽量复用原来的标签，保留你正在看的位置。
+在几十个 Chrome 标签页中找到刚才那份文档，按几下键就能切回去。再次从外部打开相同链接时，栖页会尽量复用原来的标签。对于经常更新的文档，还可以指定网站，让栖页复用时刷新内容。
 
 适用于桌面版 Chrome 121 及以上。中文界面，无需账号，无需构建。
 
-**[v1.5.1 更新说明](https://github.com/ggvisPro/TabNest/releases/tag/v1.5.1)**　修复快速搜索中点击标题后，弹窗消失却停留在原页的问题。即使弹窗先关闭，栖页也会在后台完成切换。支持跨窗口和折叠的标签组，无新增权限。
+**[v1.6.0 更新说明](https://github.com/ggvisPro/TabNest/releases/tag/v1.6.0)**　新增「复用时刷新阅读页」。在前台再次打开指定网站的同一链接，栖页会切回原标签，绕过本地缓存重新加载。直接切换标签和后台打开不触发刷新。无新增权限。
 
-[跨窗口搜索动画](https://ggvispro.github.io/TabNest/?demo=search)　·　[智能命名动画](https://ggvispro.github.io/TabNest/?demo=smart-naming)　·　[固定品牌色动画](https://ggvispro.github.io/TabNest/?demo=brand-colors)　·　[自动归组动画](https://ggvispro.github.io/TabNest/?demo=auto-group)　·　[一键建组动画](https://ggvispro.github.io/TabNest/?demo=one-click)
+[复用原页动画](https://ggvispro.github.io/TabNest/?demo=reuse)　·　[跨窗口搜索动画](https://ggvispro.github.io/TabNest/?demo=search)　·　[智能命名动画](https://ggvispro.github.io/TabNest/?demo=smart-naming)　·　[固定品牌色动画](https://ggvispro.github.io/TabNest/?demo=brand-colors)　·　[自动归组动画](https://ggvispro.github.io/TabNest/?demo=auto-group)　·　[一键建组动画](https://ggvispro.github.io/TabNest/?demo=one-click)
 
 ## 安装试用
 
-1. 下载 [TabNest-1.5.1.zip](https://github.com/ggvisPro/TabNest/releases/download/v1.5.1/TabNest-1.5.1.zip)，解压到可以长期保留的位置。GitHub 自动生成的 Source code 压缩包缺少图标和插画，请使用发布附件。
+1. 下载 [TabNest-1.6.0.zip](https://github.com/ggvisPro/TabNest/releases/download/v1.6.0/TabNest-1.6.0.zip)，解压到可以长期保留的位置。GitHub 自动生成的 Source code 压缩包缺少图标和插画，请使用发布附件。
 2. 在 Chrome 地址栏输入 `chrome://extensions/`，打开右上角的「开发者模式」。
 3. 点击「加载未打包的扩展程序」或「加载已解压的扩展程序」，选择直接包含 `manifest.json` 的 `TabNest` 文件夹。
 4. 在 Chrome 的扩展菜单固定栖页。点击小鸟图标或按下快捷键即可开始。
@@ -28,6 +28,12 @@
 | 一批页面明天接着看 | 按 `Alt+Shift+J` 或 `⌥⇧J` 打开管理页。暂存会保存网址并关闭所选页，保存快照会让页面继续打开。 |
 
 点「侧栏」可以在浏览网页的同时切换标签。若快捷键冲突，可在 `chrome://extensions/shortcuts` 修改。
+
+## 复用时刷新阅读页
+
+在「管理全部 → 偏好设置」中开启「自动复用已有标签页」，展开「复用时刷新阅读页」，每行填一个域名并保存。通用版默认留空。填写 `docs.example.com` 只匹配该主机，不包含子域名。即使粘贴完整网址，规则也会应用到整个主机。
+
+栖页会跳过能从网址或标题识别的编辑页和草稿。刷新可能改变阅读位置，也可能丢失未保存的内容。请只添加以阅读为主的网站。删除域名并保存即可停止刷新。
 
 ## 默认行为和例外
 
@@ -48,14 +54,12 @@
 
 ## 本地开发
 
-源码版 v1.6.0 可在「管理全部 → 偏好设置 → 复用时刷新阅读页」按域名设置前台重新打开链接时的刷新行为。未指定的网站仍保留原页内容。网址和标题无法识别所有未保存的修改，请只添加以阅读为主的网站。
-
 通用版的 `extension/site-preset.js` 只导出空对象。请把个人网站别名留在本地安装目录。测试会检查通用版没有预设个人别名。
 
 直接安装请使用上方发布附件。仓库的 `extension/` 保存扩展源码，`docs/` 是产品站点。图标和插画随 Release 单独提供。若要修改源码，先下载对应的发布附件，在仓库根目录运行以下命令。脚本会核对安装包的 SHA-256，仅提取所需的六个静态资源。接着在 Chrome 中加载 `extension/`。
 
 ```sh
-python3 tools/assets.py /path/to/TabNest-1.5.1.zip
+python3 tools/assets.py /path/to/TabNest-1.6.0.zip
 ```
 
 使用 Node.js 运行 `npm test` 可检查站名识别、配色、搜索、列表选择、网站分组和标签保护规则，无需安装 npm 依赖。
